@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Koe</string>
+    <string name="accessibility_service_description">Reads focused input selection for Command Mode and inserts cleaned dictation text at the cursor.</string>
+    <string name="notification_channel_name">Koe Floating Mic</string>
+    <string name="notification_channel_description">Keeps the floating dictation bubble active across apps.</string>
+</resources>
