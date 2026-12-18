@@ -54,13 +54,13 @@ jobs:
             -keystore release-ci.jks \
             -alias koe \
             -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass koe-ci-store -keypass koe-ci-key \
+            -storepass koe-ci-pass -keypass koe-ci-pass \
             -dname "CN=Koe,OU=Mobile,O=Koe,L=Unknown,ST=Unknown,C=US"
           "${APKSIGNER}" sign \
             --ks release-ci.jks \
             --ks-key-alias koe \
-            --ks-pass pass:koe-ci-store \
-            --key-pass pass:koe-ci-key \
+            --ks-pass pass:koe-ci-pass \
+            --key-pass pass:koe-ci-pass \
             --out "${SIGNED_APK}" \
             "${UNSIGNED_APK}"
           rm -f release-ci.jks
