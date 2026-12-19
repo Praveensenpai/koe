@@ -8,14 +8,14 @@ Speak naturally in any Android app. Koe turns your voice into clean, ready-to-se
 
 <br />
 
-<a href="https://github.com/Praveensenpai/koe/releases/latest">
+<a href="https://github.com/Praveensenpai/koe/releases">
   <img src="assets/download.svg" alt="Download" />
 </a>
 
 <br /><br />
 
-[![Latest Release](https://img.shields.io/github/v/release/Praveensenpai/koe?style=for-the-badge&label=Version&color=141516&labelColor=0F1011&logo=github&logoColor=F7F8F8)](https://github.com/Praveensenpai/koe/releases/latest)
-[![Android](https://img.shields.io/badge/Android-8.0+-141516?style=for-the-badge&logo=android&logoColor=27A644)](https://github.com/Praveensenpai/koe/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/Praveensenpai/koe?include_prereleases&style=for-the-badge&label=Version&color=141516&labelColor=0F1011&logo=github&logoColor=F7F8F8)](https://github.com/Praveensenpai/koe/releases)
+[![Android](https://img.shields.io/badge/Android-8.0+-141516?style=for-the-badge&logo=android&logoColor=27A644)](https://github.com/Praveensenpai/koe/releases)
 [![Issues](https://img.shields.io/badge/Support-Report_Issue-141516?style=for-the-badge&logo=githubactions&logoColor=828FFF)](https://github.com/Praveensenpai/koe/issues)
 
 </div>
@@ -26,8 +26,9 @@ Speak naturally in any Android app. Koe turns your voice into clean, ready-to-se
 
 | | Feature | What it does |
 | :---: | :--- | :--- |
-| <img src="https://api.iconify.design/lucide/mic.svg?color=%23828FFF" width="17" height="17" /> | **Floating Voice Bubble** | Tap once for hands-free dictation or hold to speak anywhere on your phone. |
-| <img src="https://api.iconify.design/lucide/wand-2.svg?color=%23828FFF" width="17" height="17" /> | **Clean Text Automatically** | Removes filler words, resolves mid-sentence changes, and formats lists. |
+| <img src="https://api.iconify.design/lucide/mic.svg?color=%23828FFF" width="17" height="17" /> | **Floating Voice Bubble** | Tap once for hands-free dictation or hold to speak anywhere; gently shrinks when idle. |
+| <img src="https://api.iconify.design/lucide/wand-2.svg?color=%23828FFF" width="17" height="17" /> | **Clean Text Automatically** | Removes filler words, resolves mid-sentence changes, and formats spoken lists. |
+| <img src="https://api.iconify.design/lucide/languages.svg?color=%23828FFF" width="17" height="17" /> | **Multi-Language & Scripts** | Mix languages freely, including Romanized Hinglish and Kanglish alongside Auto detection. |
 | <img src="https://api.iconify.design/lucide/pen-line.svg?color=%23828FFF" width="17" height="17" /> | **Rewrite in Place** | Select existing text and speak an instruction to edit it directly. |
 | <img src="https://api.iconify.design/lucide/book-open.svg?color=%23828FFF" width="17" height="17" /> | **Personal Shortcuts** | Save custom spellings, voice snippets, and per-app writing styles. |
 
@@ -43,7 +44,7 @@ Speak naturally in any Android app. Koe turns your voice into clean, ready-to-se
 
 ## <img src="https://api.iconify.design/lucide/download.svg?color=%23828FFF" width="18" height="18" align="absmiddle" /> Install
 
-1. **Download & Open**: Tap **Download** above (or visit [Releases](https://github.com/Praveensenpai/koe/releases/latest)) and install it on Android 8.0+.
+1. **Download & Open**: Tap **Download** above (or visit [Releases](https://github.com/Praveensenpai/koe/releases)) and install it on Android 8.0+.
 2. **Finish Quick Setup**: Paste a free Groq API key during first launch so speech recognition stays 100% free with zero subscriptions.
 3. **Allow 3 Permissions**: Enable Microphone, Floating Bubble, and Auto Paste (on Android 13+, open App Info -> **Allow restricted settings** if prompted).
 
