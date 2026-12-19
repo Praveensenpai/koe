@@ -9,6 +9,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -54,7 +55,7 @@ class GroqApiClientTest {
             fileName = "dictation.wav",
             mimeType = "audio/wav",
             model = GroqCatalog.DEFAULT_STT_MODEL,
-            languageCode = "en",
+            selectedLanguages = setOf("en"),
             dictionaryTerms = listOf("Koe", "Praveen"),
         ).getOrThrow()
 
@@ -62,8 +63,22 @@ class GroqApiClientTest {
         val recorded = server.takeRequest()
         assertEquals("/openai/v1/audio/transcriptions", recorded.path)
         val bodyText = recorded.body.readUtf8()
-        assertTrue(bodyText.contains("whisper-large-v3-turbo"))
+        assertTrue(bodyText.contains("whisper-large-v3"))
+        assertFalse(bodyText.contains("whisper-large-v3-turbo"))
         assertTrue(bodyText.contains("Koe, Praveen"))
+        assertTrue(bodyText.contains("name=\"language\""))
+
+        server.enqueue(MockResponse().setResponseCode(200).setBody("naanu barthini\n"))
+        client.transcribe(
+            audioBytes = byteArrayOf(10, 20, 30),
+            fileName = "dictation.wav",
+            mimeType = "audio/wav",
+            model = GroqCatalog.DEFAULT_STT_MODEL,
+            selectedLanguages = setOf("auto", "kanglish"),
+            dictionaryTerms = emptyList(),
+        ).getOrThrow()
+        val multiBody = server.takeRequest().body.readUtf8()
+        assertFalse(multiBody.contains("name=\"language\""))
     }
 
     @Test
@@ -82,6 +97,25 @@ class GroqApiClientTest {
             ),
         ).getOrThrow()
         assertEquals("Meet at 6.", result.cleanedText)
+        server.takeRequest()
+
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """{"choices":[{"message":{"role":"assistant","content":"naanu barthini"}}]}""",
+            ),
+        )
+        val kanglishResult = client.cleanup(
+            CleanupRequest(
+                text = "ನಾನು ಬರ್ತೀನಿ",
+                style = style,
+                model = GroqCatalog.DEFAULT_CLEANUP_MODEL,
+                selectedLanguages = setOf("auto", "kanglish"),
+            ),
+        ).getOrThrow()
+        assertEquals("naanu barthini", kanglishResult.cleanedText)
+        val reqBody = server.takeRequest().body.readUtf8()
+        assertTrue(reqBody.contains("openai/gpt-oss-120b"))
+        assertTrue(reqBody.contains("Kanglish"))
 
         server.enqueue(MockResponse().setResponseCode(500).setBody("""{"error":{"message":"boom"}}"""))
         val failure = client.cleanup(

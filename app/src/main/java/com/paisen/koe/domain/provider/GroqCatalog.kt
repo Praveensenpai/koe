@@ -2,62 +2,113 @@ package com.paisen.koe.domain.provider
 
 import com.paisen.koe.domain.model.AppStyleMapping
 import com.paisen.koe.domain.model.StylePreset
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableSet
 
 /** Available Groq models, language choices, and built-in style presets. */
 object GroqCatalog {
     const val BASE_URL = "https://api.groq.com/openai/v1"
-    const val DEFAULT_STT_MODEL = "whisper-large-v3-turbo"
-    const val DEFAULT_CLEANUP_MODEL = "openai/gpt-oss-20b"
+    const val DEFAULT_STT_MODEL = "whisper-large-v3"
+    const val DEFAULT_CLEANUP_MODEL = "openai/gpt-oss-120b"
 
     val sttModels: List<ModelOption> = listOf(
         ModelOption(
-            id = "whisper-large-v3-turbo",
-            label = "Whisper Large v3 Turbo",
-            hint = "Fastest multilingual STT",
-        ),
-        ModelOption(
             id = "whisper-large-v3",
             label = "Whisper Large v3",
-            hint = "Maximum accuracy",
+            hint = "Maximum accuracy multilingual Whisper",
         ),
     )
 
     val cleanupModels: List<ModelOption> = listOf(
         ModelOption(
+            id = "openai/gpt-oss-120b",
+            label = "GPT-OSS 120B",
+            hint = "Default flagship cleanup & transliteration",
+        ),
+        ModelOption(
             id = "openai/gpt-oss-20b",
             label = "GPT-OSS 20B",
             hint = "Fast low-latency cleanup",
         ),
-        ModelOption(
-            id = "openai/gpt-oss-120b",
-            label = "GPT-OSS 120B",
-            hint = "Heavy reasoning and rewrites",
-        ),
-        ModelOption(
-            id = "llama-3.1-8b-instant",
-            label = "Llama 3.1 8B Instant",
-            hint = "Ultra-fast fallback",
-        ),
-        ModelOption(
-            id = "llama-3.3-70b-versatile",
-            label = "Llama 3.3 70B Versatile",
-            hint = "High-precision formatting",
-        ),
     )
 
+    val validCleanupModelIds: Set<String> = cleanupModels.map { it.id }.toSet()
+    val validSttModelIds: Set<String> = sttModels.map { it.id }.toSet()
+
     val languages: List<LanguageOption> = listOf(
-        LanguageOption("auto", "Auto (100+ languages)"),
-        LanguageOption("en", "English"),
-        LanguageOption("ja", "Japanese"),
-        LanguageOption("hi", "Hindi"),
-        LanguageOption("es", "Spanish"),
-        LanguageOption("fr", "French"),
-        LanguageOption("de", "German"),
-        LanguageOption("pt", "Portuguese"),
-        LanguageOption("ko", "Korean"),
-        LanguageOption("zh", "Chinese"),
-        LanguageOption("ar", "Arabic"),
+        LanguageOption("auto", "Auto (100+ languages)", "Auto"),
+        LanguageOption("en", "English", "EN"),
+        LanguageOption("hinglish", "Hinglish (Hindi in Roman letters)", "Hinglish"),
+        LanguageOption("kanglish", "Kanglish (Kannada in Roman letters)", "Kanglish"),
+        LanguageOption("hi", "Hindi (Devanagari script)", "Hindi"),
+        LanguageOption("kn", "Kannada (Kannada script)", "Kannada"),
+        LanguageOption("ta", "Tamil", "Tamil"),
+        LanguageOption("te", "Telugu", "Telugu"),
+        LanguageOption("ml", "Malayalam", "Malayalam"),
+        LanguageOption("mr", "Marathi", "Marathi"),
+        LanguageOption("es", "Spanish", "ES"),
+        LanguageOption("fr", "French", "FR"),
+        LanguageOption("de", "German", "DE"),
+        LanguageOption("ja", "Japanese", "JA"),
+        LanguageOption("ko", "Korean", "KO"),
+        LanguageOption("zh", "Chinese", "ZH"),
+        LanguageOption("ar", "Arabic", "AR"),
     )
+
+    val quickLanguageCodes: List<String> = listOf(
+        "auto",
+        "en",
+        "hinglish",
+        "kanglish",
+        "hi",
+        "kn",
+    )
+
+    fun languageShortLabel(code: String): String {
+        return languages.firstOrNull { it.code == code }?.shortLabel ?: code.uppercase()
+    }
+
+    fun languageFullLabel(code: String): String {
+        return languages.firstOrNull { it.code == code }?.label ?: code
+    }
+
+    /** Toggles a language/script code while enforcing Hinglish<->Hindi and Kanglish<->Kannada pairs. */
+    fun toggleLanguageSelection(current: Set<String>, code: String): ImmutableSet<String> {
+        val mutable = current.toMutableSet()
+        if (code in mutable) {
+            if (mutable.size > 1) mutable.remove(code)
+            return mutable.toImmutableSet()
+        }
+        when (code) {
+            "hinglish" -> mutable.remove("hi")
+            "hi" -> mutable.remove("hinglish")
+            "kanglish" -> mutable.remove("kn")
+            "kn" -> mutable.remove("kanglish")
+        }
+        mutable.add(code)
+        return mutable.ifEmpty { persistentSetOf("auto") }.toImmutableSet()
+    }
+
+    fun formatLanguageBadge(codes: Set<String>): String {
+        if (codes.isEmpty()) return "Auto"
+        val ordered = orderedSelection(codes)
+        return when (ordered.size) {
+            1 -> languageShortLabel(ordered.first())
+            2 -> ordered.joinToString(" · ") { languageShortLabel(it) }
+            else -> "${languageShortLabel(ordered.first())} +${ordered.size - 1}"
+        }
+    }
+
+    fun formatLanguageList(codes: Set<String>): String {
+        if (codes.isEmpty()) return languageFullLabel("auto")
+        return orderedSelection(codes).joinToString(", ") { languageShortLabel(it) }
+    }
+
+    private fun orderedSelection(codes: Set<String>): List<String> {
+        val knownOrder = languages.mapIndexed { index, option -> option.code to index }.toMap()
+        return codes.sortedBy { knownOrder[it] ?: Int.MAX_VALUE }
+    }
 
     val builtInStyles: List<StylePreset> = listOf(
         StylePreset(
@@ -112,8 +163,9 @@ data class ModelOption(
     val hint: String,
 )
 
-/** Selectable transcription language option. */
+/** Selectable transcription language and script option. */
 data class LanguageOption(
     val code: String,
     val label: String,
+    val shortLabel: String,
 )

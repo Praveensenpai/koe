@@ -6,8 +6,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.paisen.koe.data.repository.KoeRepository
 import com.paisen.koe.domain.provider.CleanupProvider
+import com.paisen.koe.domain.provider.GroqCatalog
 import com.paisen.koe.domain.provider.KoeFailure
 import com.paisen.koe.service.PermissionStatus
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +37,7 @@ data class OnboardingPermissionsUiState(
         accessibilityEnabled = false,
         notificationsGranted = true,
     ),
+    val selectedLanguages: ImmutableSet<String> = persistentSetOf("auto"),
 ) {
     val canStart: Boolean
         get() = permissions.microphoneGranted && permissions.accessibilityEnabled
@@ -106,8 +110,18 @@ class OnboardingViewModel(
         _permState.update { it.copy(permissions = status) }
     }
 
+    fun onToggleLanguage(code: String) {
+        val updated = GroqCatalog.toggleLanguageSelection(
+            current = _permState.value.selectedLanguages,
+            code = code,
+        )
+        _permState.update { it.copy(selectedLanguages = updated) }
+        viewModelScope.launch { repository.setSelectedLanguages(updated) }
+    }
+
     fun onFinishOnboarding() {
         viewModelScope.launch {
+            repository.setSelectedLanguages(_permState.value.selectedLanguages)
             repository.setOnboardingCompleted(true)
             val perms = _permState.value.permissions
             if (perms.microphoneGranted && perms.overlayGranted) {

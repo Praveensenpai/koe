@@ -1,6 +1,8 @@
 package com.paisen.koe.domain.model
 
 import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.serialization.Serializable
 
 /** Represents a completed dictation stored in history. */
@@ -86,9 +88,16 @@ enum class ProcessingStage(val label: String) {
 @Immutable
 sealed interface BubbleState {
     data object Hidden : BubbleState
-    data class DockedIdle(val activeStyleName: String) : BubbleState
+
+    data class DockedIdle(
+        val activeStyleName: String,
+        val activeLanguageLabel: String,
+        val isShrunk: Boolean = false,
+    ) : BubbleState
+
     data class QuickMenu(
         val activeStyleName: String,
+        val activeLanguageLabel: String,
         val canUndo: Boolean,
     ) : BubbleState
 
@@ -98,6 +107,7 @@ sealed interface BubbleState {
         val isCommandMode: Boolean,
         val selectedCharCount: Int,
         val isHandsFree: Boolean,
+        val activeLanguageLabel: String,
     ) : BubbleState
 
     data class Processing(val stage: ProcessingStage) : BubbleState
@@ -119,12 +129,13 @@ data class HomeStats(
 data class UserSettings(
     val onboardingCompleted: Boolean = false,
     val activeStyleId: String = "clean",
-    val sttModel: String = "whisper-large-v3-turbo",
-    val cleanupModel: String = "openai/gpt-oss-20b",
-    val languageCode: String = "auto",
+    val sttModel: String = "whisper-large-v3",
+    val cleanupModel: String = "openai/gpt-oss-120b",
+    val selectedLanguages: ImmutableSet<String> = persistentSetOf("auto"),
     val audioFormat: AudioFormat = AudioFormat.WAV,
     val bubbleEnabled: Boolean = false,
-    val bubbleVisibilityMode: BubbleVisibilityMode = BubbleVisibilityMode.ONLY_WHEN_TYPING,
+    val bubbleVisibilityMode: BubbleVisibilityMode = BubbleVisibilityMode.ALWAYS_DOCKED,
+    val bubbleShrinkWhenIdle: Boolean = true,
     val bubbleEdgeSnap: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val bubbleDockLeft: Boolean = false,

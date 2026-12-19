@@ -75,5 +75,38 @@ class DeterministicCleanerTest {
             selectedText = "This sentence is way too verbose right now.",
         )
         assertTrue(commandMode.shouldRunLlm)
+
+        val kanglishMode = DeterministicCleaner.process(
+            rawText = "ನಾನು ಈಗ ಬರ್ತೀನಿ",
+            dictionary = emptyList(),
+            snippets = emptyList(),
+            style = cleanStyle,
+            selectedLanguages = setOf("auto", "kanglish"),
+        )
+        assertTrue(kanglishMode.shouldRunLlm)
+
+        val hinglishMode = DeterministicCleaner.process(
+            rawText = "मैं अभी आ रहा हूँ",
+            dictionary = emptyList(),
+            snippets = emptyList(),
+            style = cleanStyle,
+            selectedLanguages = setOf("hinglish"),
+        )
+        assertTrue(hinglishMode.shouldRunLlm)
+    }
+
+    @Test
+    fun toggleLanguageSelectionAllowsMultiSelectAndResolvesScriptPairs() {
+        val step1 = GroqCatalog.toggleLanguageSelection(setOf("auto"), "kanglish")
+        assertEquals(setOf("auto", "kanglish"), step1)
+
+        val step2 = GroqCatalog.toggleLanguageSelection(step1, "hinglish")
+        assertEquals(setOf("auto", "kanglish", "hinglish"), step2)
+
+        val step3 = GroqCatalog.toggleLanguageSelection(step2, "kn")
+        assertEquals(setOf("auto", "hinglish", "kn"), step3)
+
+        val singleGuard = GroqCatalog.toggleLanguageSelection(setOf("auto"), "auto")
+        assertEquals(setOf("auto"), singleGuard)
     }
 }

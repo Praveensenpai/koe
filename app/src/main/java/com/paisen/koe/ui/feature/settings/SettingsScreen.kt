@@ -55,9 +55,10 @@ sealed interface SettingsEvent {
     data object ClearKeyError : SettingsEvent
     data class SelectSttModel(val model: String) : SettingsEvent
     data class SelectCleanupModel(val model: String) : SettingsEvent
-    data class SelectLanguage(val code: String) : SettingsEvent
+    data class ToggleLanguage(val code: String) : SettingsEvent
     data class SelectAudioFormat(val format: AudioFormat) : SettingsEvent
     data class SelectBubbleVisibility(val mode: BubbleVisibilityMode) : SettingsEvent
+    data class ToggleShrinkWhenIdle(val enabled: Boolean) : SettingsEvent
     data class ToggleEdgeSnap(val enabled: Boolean) : SettingsEvent
     data class ToggleHaptics(val enabled: Boolean) : SettingsEvent
     data object OpenBatterySettings : SettingsEvent
@@ -125,9 +126,10 @@ fun SettingsRoute(
                 SettingsEvent.ClearKeyError -> viewModel.onClearKeyError()
                 is SettingsEvent.SelectSttModel -> viewModel.setSttModel(event.model)
                 is SettingsEvent.SelectCleanupModel -> viewModel.setCleanupModel(event.model)
-                is SettingsEvent.SelectLanguage -> viewModel.setLanguageCode(event.code)
+                is SettingsEvent.ToggleLanguage -> viewModel.toggleLanguage(event.code)
                 is SettingsEvent.SelectAudioFormat -> viewModel.setAudioFormat(event.format)
                 is SettingsEvent.SelectBubbleVisibility -> viewModel.setBubbleVisibilityMode(event.mode)
+                is SettingsEvent.ToggleShrinkWhenIdle -> viewModel.setBubbleShrinkWhenIdle(event.enabled)
                 is SettingsEvent.ToggleEdgeSnap -> viewModel.setBubbleEdgeSnap(event.enabled)
                 is SettingsEvent.ToggleHaptics -> viewModel.setHapticsEnabled(event.enabled)
                 SettingsEvent.OpenBatterySettings -> openBatterySettings(context)
@@ -230,8 +232,7 @@ private fun ModelsAudioCard(
     modifier: Modifier = Modifier,
 ) {
     val settings = state.settings
-    val langLabel = GroqCatalog.languages.firstOrNull { it.code == settings.languageCode }?.label
-        ?: settings.languageCode
+    val langLabel = GroqCatalog.formatLanguageList(settings.selectedLanguages)
     LinearCard(modifier = modifier) {
         Text("MODELS & AUDIO", style = MaterialTheme.typography.labelMedium, color = LinearColors.InkSubtle)
         Spacer(modifier = Modifier.height(Dimens.xs))
@@ -269,6 +270,12 @@ private fun BubbleBehaviorCard(
         SettingsNavRow("Visibility", settings.bubbleVisibilityMode.label, onClick = {
             onEvent(SettingsEvent.SelectBubbleVisibility(nextMode))
         })
+        HorizontalDivider(color = LinearColors.Hairline)
+        SettingsSwitchRow(
+            title = "Shrink When Idle",
+            checked = settings.bubbleShrinkWhenIdle,
+            onCheckedChange = { onEvent(SettingsEvent.ToggleShrinkWhenIdle(it)) },
+        )
         HorizontalDivider(color = LinearColors.Hairline)
         SettingsSwitchRow(
             title = "Edge Snap",

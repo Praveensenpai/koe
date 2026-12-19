@@ -3,10 +3,10 @@ package com.paisen.koe
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Verifies the initial Koe Gradle test configuration. */
+/** Verifies the Koe Gradle build configuration. */
 class KoeSmokeTest {
     @Test
     fun appVersionNameIsInitialized() {
-        assertEquals("0.1.0", BuildConfig.VERSION_NAME)
+        assertEquals("0.1.1-beta.1", BuildConfig.VERSION_NAME)
     }
 }

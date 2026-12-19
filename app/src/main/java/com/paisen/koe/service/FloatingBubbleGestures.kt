@@ -20,6 +20,7 @@ data class BubbleCallbacks(
     val onDragEnd: () -> Unit,
     val onSwipeInward: () -> Unit,
     val onCycleStyle: () -> Unit,
+    val onCycleLanguage: () -> Unit,
     val onUndo: () -> Unit,
     val onOpenKoe: () -> Unit,
     val onPauseBubble: () -> Unit,
@@ -28,16 +29,19 @@ data class BubbleCallbacks(
 
 internal suspend fun PointerInputScope.handleOrbGestures(
     dockedLeft: Boolean,
+    isOrbIdle: () -> Boolean,
     callbacks: BubbleCallbacks,
 ) = coroutineScope {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
+        if (!isOrbIdle()) return@awaitEachGesture
+
         var totalDx = 0f
         var totalDy = 0f
         var dragging = false
         var pttActive = false
         val holdJob = launch {
-            delay(220L)
+            delay(240L)
             if (!dragging) {
                 pttActive = true
                 callbacks.onPushToTalkStart()
@@ -55,12 +59,12 @@ internal suspend fun PointerInputScope.handleOrbGestures(
             val delta = change.positionChange()
             totalDx += delta.x
             totalDy += delta.y
-            if (!pttActive && (abs(totalDx) > 10f || abs(totalDy) > 10f)) {
+            if (!pttActive && (abs(totalDx) > 12f || abs(totalDy) > 12f)) {
                 dragging = true
                 holdJob.cancel()
                 callbacks.onDragMove(delta.x, delta.y)
             }
-            change.consume()
+            if (dragging || pttActive) change.consume()
         }
     }
 }

@@ -34,6 +34,7 @@ object DeterministicCleaner {
         snippets: List<Snippet>,
         style: StylePreset,
         selectedText: String? = null,
+        selectedLanguages: Set<String> = setOf("auto"),
     ): DeterministicPassResult {
         var working = rawText.trim()
         val preserved = mutableListOf<String>()
@@ -48,6 +49,7 @@ object DeterministicCleaner {
             text = working,
             style = style,
             selectedText = selectedText,
+            selectedLanguages = selectedLanguages,
         )
 
         return DeterministicPassResult(
@@ -136,8 +138,10 @@ object DeterministicCleaner {
         text: String,
         style: StylePreset,
         selectedText: String?,
+        selectedLanguages: Set<String>,
     ): Boolean {
         if (!selectedText.isNullOrBlank()) return true
+        if ("hinglish" in selectedLanguages || "kanglish" in selectedLanguages) return true
         if (style.id == "raw") return false
         if (style.id != "clean") return true
         if (selfCorrectionRegex.containsMatchIn(text)) return true

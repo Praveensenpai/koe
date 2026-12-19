@@ -13,6 +13,7 @@ data class CleanupRequest(
     val text: String,
     val style: StylePreset,
     val model: String,
+    val selectedLanguages: Set<String> = setOf("auto"),
     val selectedText: String? = null,
     val preserveTokens: List<String> = emptyList(),
 )
@@ -42,7 +43,7 @@ interface SttProvider {
         fileName: String,
         mimeType: String,
         model: String,
-        languageCode: String?,
+        selectedLanguages: Set<String>,
         dictionaryTerms: List<String>,
     ): Result<SttResult>
 }

@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +35,7 @@ import com.paisen.koe.ui.designsystem.LinearColors
 import com.paisen.koe.ui.designsystem.LinearMonoStyle
 import com.paisen.koe.ui.designsystem.LinearPrimaryButton
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableList
 
 /** Choice item displayed inside Settings picker dialogs. */
@@ -81,12 +84,10 @@ fun SettingsDialogHost(
             onDismiss = onDismiss,
             onSelect = { onEvent(SettingsEvent.SelectCleanupModel(it)) },
         )
-        SettingsDialogState.PickLanguage -> OptionPickerDialog(
-            title = "Language",
-            options = GroqCatalog.languages.map { PickerOption(it.code, it.label) }.toImmutableList(),
-            selectedId = state.settings.languageCode,
+        SettingsDialogState.PickLanguage -> MultiLanguagePickerDialog(
+            selectedLanguages = state.settings.selectedLanguages,
             onDismiss = onDismiss,
-            onSelect = { onEvent(SettingsEvent.SelectLanguage(it)) },
+            onToggleLanguage = { onEvent(SettingsEvent.ToggleLanguage(it)) },
         )
     }
 }
@@ -217,4 +218,68 @@ fun OptionPickerDialog(
             }
         },
     )
+}
+
+/** Multi-select language and script picker dialog enforcing paired Roman/Native exclusions. */
+@Composable
+fun MultiLanguagePickerDialog(
+    selectedLanguages: ImmutableSet<String>,
+    onDismiss: () -> Unit,
+    onToggleLanguage: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = modifier,
+        containerColor = LinearColors.Surface1,
+        titleContentColor = LinearColors.Ink,
+        title = { Text("Languages & Scripts", style = MaterialTheme.typography.titleLarge) },
+        text = {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(Dimens.xxs)) {
+                items(items = GroqCatalog.languages, key = { it.code }) { lang ->
+                    LanguageCheckboxRow(
+                        label = lang.label,
+                        checked = lang.code in selectedLanguages,
+                        onToggle = { onToggleLanguage(lang.code) },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Done", color = LinearColors.PrimaryHover)
+            }
+        },
+    )
+}
+
+@Composable
+private fun LanguageCheckboxRow(
+    label: String,
+    checked: Boolean,
+    onToggle: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .padding(vertical = Dimens.xxs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.xs),
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = null,
+            colors = CheckboxDefaults.colors(
+                checkedColor = LinearColors.Primary,
+                uncheckedColor = LinearColors.HairlineStrong,
+                checkmarkColor = LinearColors.OnPrimary,
+            ),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = LinearColors.Ink,
+        )
+    }
 }

@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.paisen.koe.domain.model.DictationEntry
 import com.paisen.koe.domain.model.HomeStats
 import com.paisen.koe.domain.model.StylePreset
+import com.paisen.koe.domain.provider.GroqCatalog
 import com.paisen.koe.ui.designsystem.Dimens
 import com.paisen.koe.ui.designsystem.LinearCard
 import com.paisen.koe.ui.designsystem.LinearColors
@@ -44,12 +45,15 @@ import com.paisen.koe.ui.designsystem.LinearPrimaryButton
 import com.paisen.koe.ui.designsystem.LinearStatusBadge
 import com.paisen.koe.ui.designsystem.LiveWaveformBars
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 
 @Composable
 internal fun BubbleMasterCard(
     enabled: Boolean,
     activeStyleName: String,
+    selectedLanguages: ImmutableSet<String>,
     onToggle: (Boolean) -> Unit,
+    onPickLanguage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LinearCard(
@@ -81,6 +85,11 @@ internal fun BubbleMasterCard(
                     LinearStatusBadge(
                         text = activeStyleName,
                         accentColor = LinearColors.PrimaryHover,
+                    )
+                    LinearStatusBadge(
+                        text = GroqCatalog.formatLanguageBadge(selectedLanguages),
+                        accentColor = LinearColors.Ink,
+                        modifier = Modifier.clickable(onClick = onPickLanguage),
                     )
                 }
             }
@@ -222,7 +231,7 @@ internal fun DictationSandboxCard(
             modifier = Modifier.fillMaxWidth(),
             minLines = 3,
             maxLines = 5,
-            placeholder = { Text("Tap Dictate below to test Groq transcription") },
+            placeholder = { Text("Tap Dictate below to test voice typing") },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = LinearColors.PrimaryFocus,
                 unfocusedBorderColor = LinearColors.Hairline,
@@ -273,7 +282,7 @@ private fun SandboxMicRow(
                 modifier = Modifier.size(18.dp),
             )
             Text(
-                text = "Uses ${state.activeStyle.name} style",
+                text = "${state.activeStyle.name} · ${GroqCatalog.formatLanguageBadge(state.selectedLanguages)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = LinearColors.InkSubtle,
             )

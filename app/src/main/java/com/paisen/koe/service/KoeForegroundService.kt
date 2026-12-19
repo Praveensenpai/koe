@@ -4,11 +4,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
-import android.os.Build
 import android.os.IBinder
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import androidx.core.content.ContextCompat
 import com.paisen.koe.KoeApplication
 import com.paisen.koe.MainActivity
@@ -18,6 +14,7 @@ import com.paisen.koe.domain.model.BubbleVisibilityMode
 import com.paisen.koe.domain.model.ProcessingStage
 import com.paisen.koe.domain.model.UserSettings
 import com.paisen.koe.domain.pipeline.DictationContext
+import com.paisen.koe.domain.provider.GroqCatalog
 import com.paisen.koe.domain.provider.KoeFailure
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,8 +33,10 @@ class KoeForegroundService : Service() {
     private var paused = false
     private var isRecording = false
     private var isProcessing = false
+    private var isQuickMenuOpen = false
     private var activeSelectionContext = CommandSelectionContext(null, null, null)
     private var transientResetJob: Job? = null
+    private var idleShrinkJob: Job? = null
     private var recorderObserveJob: Job? = null
 
     private val appContainer by lazy { (application as KoeApplication).container }
@@ -90,6 +89,7 @@ class KoeForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        idleShrinkJob?.cancel()
         recorderObserveJob?.cancel()
         transientResetJob?.cancel()
         appContainer.audioCaptureManager.cancel()
@@ -131,16 +131,8 @@ class KoeForegroundService : Service() {
                     yFraction = settings.bubbleDockYFraction,
                     edgeSnap = settings.bubbleEdgeSnap,
                 )
-                if (!isRecording && !isProcessing && transientResetJob?.isActive != true) {
-                    val activeStyleName = styles.firstOrNull { it.id == settings.activeStyleId }?.name
-                        ?: "Clean"
-                    val showOrb = !paused && (
-                        settings.bubbleVisibilityMode == BubbleVisibilityMode.ALWAYS_DOCKED ||
-                            a11y.hasFocusedEditable
-                        )
-                    bubbleController.updateState(
-                        if (showOrb) BubbleState.DockedIdle(activeStyleName) else BubbleState.Hidden,
-                    )
+                if (!isRecording && !isProcessing && !isQuickMenuOpen && transientResetJob?.isActive != true) {
+                    applyIdleState(settings, styles, a11y)
                 }
             }
         }
@@ -148,24 +140,59 @@ class KoeForegroundService : Service() {
 
     private fun refreshIdleVisibility() {
         if (isRecording || isProcessing) return
+        isQuickMenuOpen = false
         serviceScope.launch {
             val settings = appContainer.repository.currentSettings()
             val styles = appContainer.repository.currentStyles()
             val a11y = AccessibilityNodeBridge.snapshot.value
-            val activeStyleName = styles.firstOrNull { it.id == settings.activeStyleId }?.name ?: "Clean"
-            val showOrb = !paused && (
-                settings.bubbleVisibilityMode == BubbleVisibilityMode.ALWAYS_DOCKED ||
-                    a11y.hasFocusedEditable
-                )
-            bubbleController.updateState(
-                if (showOrb) BubbleState.DockedIdle(activeStyleName) else BubbleState.Hidden,
+            applyIdleState(settings, styles, a11y)
+        }
+    }
+
+    private fun applyIdleState(
+        settings: UserSettings,
+        styles: List<com.paisen.koe.domain.model.StylePreset>,
+        a11y: AccessibilitySnapshot,
+    ) {
+        idleShrinkJob?.cancel()
+        val activeStyleName = styles.firstOrNull { it.id == settings.activeStyleId }?.name ?: "Clean"
+        val langLabel = GroqCatalog.formatLanguageBadge(settings.selectedLanguages)
+        val showOrb = !paused && (
+            settings.bubbleVisibilityMode == BubbleVisibilityMode.ALWAYS_DOCKED ||
+                a11y.hasFocusedEditable
             )
+        if (!showOrb) {
+            bubbleController.updateState(BubbleState.Hidden)
+            return
+        }
+        bubbleController.updateState(
+            BubbleState.DockedIdle(
+                activeStyleName = activeStyleName,
+                activeLanguageLabel = langLabel,
+                isShrunk = false,
+            ),
+        )
+        if (settings.bubbleShrinkWhenIdle && !a11y.hasFocusedEditable) {
+            idleShrinkJob = serviceScope.launch {
+                delay(IDLE_SHRINK_DELAY_MS)
+                if (!isRecording && !isProcessing && !isQuickMenuOpen) {
+                    bubbleController.updateState(
+                        BubbleState.DockedIdle(
+                            activeStyleName = activeStyleName,
+                            activeLanguageLabel = langLabel,
+                            isShrunk = true,
+                        ),
+                    )
+                }
+            }
         }
     }
 
     private fun startDictation(handsFree: Boolean) {
         if (isRecording || isProcessing) return
+        idleShrinkJob?.cancel()
         transientResetJob?.cancel()
+        isQuickMenuOpen = false
         activeSelectionContext = AccessibilityNodeBridge.capturePreRecordingContext()
 
         val startResult = appContainer.audioCaptureManager.start(serviceScope)
@@ -181,6 +208,9 @@ class KoeForegroundService : Service() {
 
         recorderObserveJob?.cancel()
         recorderObserveJob = serviceScope.launch {
+            val langLabel = GroqCatalog.formatLanguageBadge(
+                appContainer.repository.currentSettings().selectedLanguages,
+            )
             combine(
                 appContainer.audioCaptureManager.amplitude,
                 appContainer.audioCaptureManager.elapsedMs,
@@ -193,6 +223,7 @@ class KoeForegroundService : Service() {
                             isCommandMode = isCmd,
                             selectedCharCount = selLen,
                             isHandsFree = handsFree,
+                            activeLanguageLabel = langLabel,
                         ),
                     )
                 }
@@ -236,7 +267,7 @@ class KoeForegroundService : Service() {
                 mimeType = capture.mimeType,
                 sttModel = settings.sttModel,
                 cleanupModel = settings.cleanupModel,
-                languageCode = settings.languageCode,
+                selectedLanguages = settings.selectedLanguages,
                 activeStyleId = settings.activeStyleId,
                 appPackage = activeSelectionContext.packageName,
                 appLabel = activeSelectionContext.appLabel,
@@ -301,10 +332,22 @@ class KoeForegroundService : Service() {
         onPushToTalkRelease = { finishDictation() },
         onCancelRecording = { cancelRecording() },
         onFinishRecording = { finishDictation() },
-        onDragMove = { dx, dy -> bubbleController.moveBy(dx, dy) },
+        onDragMove = { dx, dy ->
+            idleShrinkJob?.cancel()
+            bubbleController.moveBy(dx, dy)
+        },
         onDragEnd = { bubbleController.snapToEdgeAndCommit() },
         onSwipeInward = { openQuickMenu() },
-        onCycleStyle = { cycleStyleInQuickMenu() },
+        onCycleStyle = {
+            serviceScope.launch {
+                cycleBubbleStyle(appContainer.repository)?.let(bubbleController::updateState)
+            }
+        },
+        onCycleLanguage = {
+            serviceScope.launch {
+                bubbleController.updateState(cycleBubbleLanguage(appContainer.repository))
+            }
+        },
         onUndo = {
             AccessibilityNodeBridge.undoLastInsertion()
             refreshIdleVisibility()
@@ -318,6 +361,7 @@ class KoeForegroundService : Service() {
         },
         onPauseBubble = {
             paused = true
+            isQuickMenuOpen = false
             KoeNotificationFactory.update(this, paused)
             refreshIdleVisibility()
         },
@@ -325,50 +369,24 @@ class KoeForegroundService : Service() {
     )
 
     private fun openQuickMenu() {
+        idleShrinkJob?.cancel()
+        isQuickMenuOpen = true
         serviceScope.launch {
-            val settings = appContainer.repository.currentSettings()
-            val styles = appContainer.repository.currentStyles()
-            val styleName = styles.firstOrNull { it.id == settings.activeStyleId }?.name ?: "Clean"
-            bubbleController.updateState(
-                BubbleState.QuickMenu(
-                    activeStyleName = styleName,
-                    canUndo = AccessibilityNodeBridge.snapshot.value.canUndo,
-                ),
-            )
-        }
-    }
-
-    private fun cycleStyleInQuickMenu() {
-        serviceScope.launch {
-            val settings = appContainer.repository.currentSettings()
-            val styles = appContainer.repository.currentStyles()
-            if (styles.isNotEmpty()) {
-                val idx = styles.indexOfFirst { it.id == settings.activeStyleId }
-                val next = styles[(idx + 1) % styles.size]
-                appContainer.repository.setActiveStyle(next.id)
-                bubbleController.updateState(
-                    BubbleState.QuickMenu(
-                        activeStyleName = next.name,
-                        canUndo = AccessibilityNodeBridge.snapshot.value.canUndo,
-                    ),
-                )
-            }
+            bubbleController.updateState(buildQuickMenuState(appContainer.repository))
         }
     }
 
     private fun triggerHaptic() {
         serviceScope.launch {
-            if (!appContainer.repository.currentSettings().hapticsEnabled) return@launch
-            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
-            } else {
-                ContextCompat.getSystemService(this@KoeForegroundService, Vibrator::class.java)
+            if (appContainer.repository.currentSettings().hapticsEnabled) {
+                triggerBubbleHaptic(this@KoeForegroundService)
             }
-            vibrator?.vibrate(VibrationEffect.createOneShot(18L, VibrationEffect.DEFAULT_AMPLITUDE))
         }
     }
 
     companion object {
+        private const val IDLE_SHRINK_DELAY_MS = 5_000L
+
         fun start(context: Context) {
             ContextCompat.startForegroundService(context, Intent(context, KoeForegroundService::class.java))
         }

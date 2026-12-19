@@ -57,10 +57,11 @@ interface KoeRepository {
     suspend fun setActiveStyle(styleId: String)
     suspend fun setSttModel(model: String)
     suspend fun setCleanupModel(model: String)
-    suspend fun setLanguageCode(code: String)
+    suspend fun setSelectedLanguages(codes: Set<String>)
     suspend fun setAudioFormat(format: AudioFormat)
     suspend fun setBubbleEnabled(enabled: Boolean)
     suspend fun setBubbleVisibilityMode(mode: BubbleVisibilityMode)
+    suspend fun setBubbleShrinkWhenIdle(enabled: Boolean)
     suspend fun setBubbleEdgeSnap(enabled: Boolean)
     suspend fun setHapticsEnabled(enabled: Boolean)
     suspend fun setBubbleDockPosition(dockLeft: Boolean, yFraction: Float)
@@ -116,7 +117,9 @@ class DefaultKoeRepository(
 
     override val stylesFlow: Flow<List<StylePreset>> =
         db.stylePresetDao().observeAll().map { list ->
-            if (list.isEmpty()) GroqCatalog.builtInStyles else list.map { it.toDomain() }
+            val order = mapOf("clean" to 0, "casual" to 1, "email" to 2, "code" to 3, "raw" to 4)
+            val resolved = if (list.isEmpty()) GroqCatalog.builtInStyles else list.map { it.toDomain() }
+            resolved.sortedWith(compareBy<StylePreset> { order[it.id] ?: 100 }.thenBy { it.name })
         }
 
     override val appMappingsFlow: Flow<List<AppStyleMapping>> =
@@ -200,13 +203,17 @@ class DefaultKoeRepository(
     override suspend fun setActiveStyle(styleId: String) = settingsStore.setActiveStyle(styleId)
     override suspend fun setSttModel(model: String) = settingsStore.setSttModel(model)
     override suspend fun setCleanupModel(model: String) = settingsStore.setCleanupModel(model)
-    override suspend fun setLanguageCode(code: String) = settingsStore.setLanguageCode(code)
+    override suspend fun setSelectedLanguages(codes: Set<String>) =
+        settingsStore.setSelectedLanguages(codes)
     override suspend fun setAudioFormat(format: AudioFormat) = settingsStore.setAudioFormat(format)
     override suspend fun setBubbleEnabled(enabled: Boolean) =
         settingsStore.setBubbleEnabled(enabled)
 
     override suspend fun setBubbleVisibilityMode(mode: BubbleVisibilityMode) =
         settingsStore.setBubbleVisibilityMode(mode)
+
+    override suspend fun setBubbleShrinkWhenIdle(enabled: Boolean) =
+        settingsStore.setBubbleShrinkWhenIdle(enabled)
 
     override suspend fun setBubbleEdgeSnap(enabled: Boolean) =
         settingsStore.setBubbleEdgeSnap(enabled)

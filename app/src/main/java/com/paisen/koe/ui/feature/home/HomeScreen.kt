@@ -23,6 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
@@ -39,12 +42,14 @@ import com.paisen.koe.ui.designsystem.Dimens
 import com.paisen.koe.ui.designsystem.LinearCard
 import com.paisen.koe.ui.designsystem.LinearColors
 import com.paisen.koe.ui.designsystem.LinearTheme
+import com.paisen.koe.ui.feature.settings.MultiLanguagePickerDialog
 import kotlinx.collections.immutable.persistentListOf
 
 /** Events emitted by HomeScreen. */
 sealed interface HomeEvent {
     data class ToggleBubble(val enabled: Boolean) : HomeEvent
     data class SelectStyle(val styleId: String) : HomeEvent
+    data class ToggleLanguage(val code: String) : HomeEvent
     data class SandboxTextChanged(val text: String) : HomeEvent
     data object ToggleSandboxMic : HomeEvent
     data class CopyRecent(val text: String) : HomeEvent
@@ -112,6 +117,7 @@ fun HomeRoute(
             when (event) {
                 is HomeEvent.ToggleBubble -> viewModel.onToggleBubble(event.enabled)
                 is HomeEvent.SelectStyle -> viewModel.onSelectStyle(event.styleId)
+                is HomeEvent.ToggleLanguage -> viewModel.onToggleLanguage(event.code)
                 is HomeEvent.SandboxTextChanged -> viewModel.onSandboxTextChanged(event.text)
                 HomeEvent.ToggleSandboxMic -> viewModel.onToggleSandboxRecording()
                 is HomeEvent.CopyRecent -> viewModel.onCopyRecent(event.text)
@@ -127,6 +133,8 @@ fun HomeScreen(
     onEvent: (HomeEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showLanguagePicker by remember { mutableStateOf(false) }
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -138,7 +146,9 @@ fun HomeScreen(
             BubbleMasterCard(
                 enabled = state.bubbleEnabled,
                 activeStyleName = state.activeStyle.name,
+                selectedLanguages = state.selectedLanguages,
                 onToggle = { onEvent(HomeEvent.ToggleBubble(it)) },
+                onPickLanguage = { showLanguagePicker = true },
             )
         }
         item(key = "style_strip", contentType = "styles") {
@@ -188,6 +198,14 @@ fun HomeScreen(
                 )
             }
         }
+    }
+
+    if (showLanguagePicker) {
+        MultiLanguagePickerDialog(
+            selectedLanguages = state.selectedLanguages,
+            onDismiss = { showLanguagePicker = false },
+            onToggleLanguage = { onEvent(HomeEvent.ToggleLanguage(it)) },
+        )
     }
 }
 

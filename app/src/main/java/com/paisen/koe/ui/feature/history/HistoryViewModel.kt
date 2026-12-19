@@ -115,6 +115,7 @@ class HistoryViewModel(
                 cleanupModel = settings.cleanupModel,
                 dictionary = repository.currentDictionary(),
                 snippets = repository.currentSnippets(),
+                selectedLanguages = settings.selectedLanguages,
             )
             restylingId.value = null
             result.onSuccess { updated ->

@@ -17,7 +17,7 @@ data class DictationContext(
     val mimeType: String,
     val sttModel: String,
     val cleanupModel: String,
-    val languageCode: String?,
+    val selectedLanguages: Set<String> = setOf("auto"),
     val activeStyleId: String,
     val appPackage: String? = null,
     val appLabel: String? = null,
@@ -57,16 +57,18 @@ class DictationPipeline(
             fileName = context.fileName,
             mimeType = context.mimeType,
             model = context.sttModel,
-            languageCode = context.languageCode,
+            selectedLanguages = context.selectedLanguages,
             dictionaryTerms = dictionaryTerms,
         ).getOrElse { return Result.failure(it) }
 
+        val langs = context.selectedLanguages.ifEmpty { setOf("auto") }
         val prePass = DeterministicCleaner.process(
             rawText = sttResult.rawText,
             dictionary = context.dictionary,
             snippets = context.snippets,
             style = style,
             selectedText = context.selectedText,
+            selectedLanguages = langs,
         )
 
         var llmMs = 0L
@@ -78,6 +80,7 @@ class DictationPipeline(
                     text = prePass.text,
                     style = style,
                     model = context.cleanupModel,
+                    selectedLanguages = langs,
                     selectedText = context.selectedText,
                     preserveTokens = prePass.preservedTokens,
                 ),
@@ -115,6 +118,7 @@ class DictationPipeline(
         cleanupModel: String,
         dictionary: List<DictEntry>,
         snippets: List<Snippet>,
+        selectedLanguages: Set<String> = setOf("auto"),
     ): Result<DictationEntry> {
         val prePass = DeterministicCleaner.process(
             rawText = entry.rawText,
@@ -122,6 +126,7 @@ class DictationPipeline(
             snippets = snippets,
             style = targetStyle,
             selectedText = null,
+            selectedLanguages = selectedLanguages,
         )
 
         var llmMs = 0L
@@ -131,6 +136,7 @@ class DictationPipeline(
                     text = prePass.text,
                     style = targetStyle,
                     model = cleanupModel,
+                    selectedLanguages = selectedLanguages,
                     preserveTokens = prePass.preservedTokens,
                 ),
             ).getOrElse { return Result.failure(it) }

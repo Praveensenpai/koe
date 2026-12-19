@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
@@ -15,6 +16,8 @@ import com.paisen.koe.domain.model.AudioFormat
 import com.paisen.koe.domain.model.BubbleVisibilityMode
 import com.paisen.koe.domain.model.UserSettings
 import com.paisen.koe.domain.provider.GroqCatalog
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -70,18 +73,30 @@ class EncryptedKeyVault(context: Context) : KeyVault {
 /** DataStore-backed user preferences for models, audio, and floating bubble behavior. */
 class SettingsStore(private val context: Context) {
     val settingsFlow: Flow<UserSettings> = context.koeDataStore.data.map { prefs ->
+        val savedStt = prefs[KEY_STT_MODEL]
+        val savedCleanup = prefs[KEY_CLEANUP_MODEL]
+        val savedLangSet = prefs[KEY_SELECTED_LANGUAGES]
+        val legacyLang = prefs[KEY_LANGUAGE]
+        val resolvedLanguages = when {
+            !savedLangSet.isNullOrEmpty() -> savedLangSet.toImmutableSet()
+            !legacyLang.isNullOrBlank() -> persistentSetOf(legacyLang)
+            else -> persistentSetOf("auto")
+        }
         UserSettings(
             onboardingCompleted = prefs[KEY_ONBOARDING_DONE] ?: false,
             activeStyleId = prefs[KEY_ACTIVE_STYLE] ?: "clean",
-            sttModel = prefs[KEY_STT_MODEL] ?: GroqCatalog.DEFAULT_STT_MODEL,
-            cleanupModel = prefs[KEY_CLEANUP_MODEL] ?: GroqCatalog.DEFAULT_CLEANUP_MODEL,
-            languageCode = prefs[KEY_LANGUAGE] ?: "auto",
+            sttModel = savedStt?.takeIf { it in GroqCatalog.validSttModelIds }
+                ?: GroqCatalog.DEFAULT_STT_MODEL,
+            cleanupModel = savedCleanup?.takeIf { it in GroqCatalog.validCleanupModelIds }
+                ?: GroqCatalog.DEFAULT_CLEANUP_MODEL,
+            selectedLanguages = resolvedLanguages,
             audioFormat = parseEnum(prefs[KEY_AUDIO_FORMAT], AudioFormat.WAV),
             bubbleEnabled = prefs[KEY_BUBBLE_ENABLED] ?: false,
             bubbleVisibilityMode = parseEnum(
                 prefs[KEY_BUBBLE_MODE],
-                BubbleVisibilityMode.ONLY_WHEN_TYPING,
+                BubbleVisibilityMode.ALWAYS_DOCKED,
             ),
+            bubbleShrinkWhenIdle = prefs[KEY_SHRINK_IDLE] ?: true,
             bubbleEdgeSnap = prefs[KEY_BUBBLE_EDGE_SNAP] ?: true,
             hapticsEnabled = prefs[KEY_HAPTICS] ?: true,
             bubbleDockLeft = prefs[KEY_DOCK_LEFT] ?: false,
@@ -105,8 +120,9 @@ class SettingsStore(private val context: Context) {
         context.koeDataStore.edit { it[KEY_CLEANUP_MODEL] = model }
     }
 
-    suspend fun setLanguageCode(code: String) {
-        context.koeDataStore.edit { it[KEY_LANGUAGE] = code }
+    suspend fun setSelectedLanguages(codes: Set<String>) {
+        val cleaned = codes.ifEmpty { setOf("auto") }
+        context.koeDataStore.edit { it[KEY_SELECTED_LANGUAGES] = cleaned }
     }
 
     suspend fun setAudioFormat(format: AudioFormat) {
@@ -119,6 +135,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setBubbleVisibilityMode(mode: BubbleVisibilityMode) {
         context.koeDataStore.edit { it[KEY_BUBBLE_MODE] = mode.name }
+    }
+
+    suspend fun setBubbleShrinkWhenIdle(enabled: Boolean) {
+        context.koeDataStore.edit { it[KEY_SHRINK_IDLE] = enabled }
     }
 
     suspend fun setBubbleEdgeSnap(enabled: Boolean) {
@@ -146,9 +166,11 @@ class SettingsStore(private val context: Context) {
         val KEY_STT_MODEL = stringPreferencesKey("stt_model")
         val KEY_CLEANUP_MODEL = stringPreferencesKey("cleanup_model")
         val KEY_LANGUAGE = stringPreferencesKey("language_code")
+        val KEY_SELECTED_LANGUAGES = stringSetPreferencesKey("selected_languages")
         val KEY_AUDIO_FORMAT = stringPreferencesKey("audio_format")
         val KEY_BUBBLE_ENABLED = booleanPreferencesKey("bubble_enabled")
         val KEY_BUBBLE_MODE = stringPreferencesKey("bubble_visibility_mode")
+        val KEY_SHRINK_IDLE = booleanPreferencesKey("bubble_shrink_when_idle")
         val KEY_BUBBLE_EDGE_SNAP = booleanPreferencesKey("bubble_edge_snap")
         val KEY_HAPTICS = booleanPreferencesKey("haptics_enabled")
         val KEY_DOCK_LEFT = booleanPreferencesKey("bubble_dock_left")

@@ -17,7 +17,9 @@ import com.paisen.koe.domain.provider.GroqCatalog
 import com.paisen.koe.domain.provider.KoeFailure
 import com.paisen.koe.service.PermissionStatus
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +36,7 @@ import kotlinx.coroutines.launch
 data class HomeUiState(
     val bubbleEnabled: Boolean = false,
     val activeStyle: StylePreset = GroqCatalog.builtInStyles.first(),
+    val selectedLanguages: ImmutableSet<String> = persistentSetOf("auto"),
     val availableStyles: ImmutableList<StylePreset> = GroqCatalog.builtInStyles.toImmutableList(),
     val stats: HomeStats = HomeStats(),
     val recentDictations: ImmutableList<DictationEntry> = persistentListOf(),
@@ -88,6 +91,7 @@ class HomeViewModel(
         HomeUiState(
             bubbleEnabled = settings.bubbleEnabled,
             activeStyle = activeStyle,
+            selectedLanguages = settings.selectedLanguages,
             availableStyles = styles.toImmutableList(),
             stats = stats,
             recentDictations = recent.toImmutableList(),
@@ -133,6 +137,14 @@ class HomeViewModel(
     fun onSelectStyle(styleId: String) {
         viewModelScope.launch {
             repository.setActiveStyle(styleId)
+        }
+    }
+
+    fun onToggleLanguage(code: String) {
+        viewModelScope.launch {
+            val current = repository.currentSettings().selectedLanguages
+            val updated = GroqCatalog.toggleLanguageSelection(current, code)
+            repository.setSelectedLanguages(updated)
         }
     }
 
@@ -205,7 +217,7 @@ class HomeViewModel(
                 mimeType = capture.mimeType,
                 sttModel = settings.sttModel,
                 cleanupModel = settings.cleanupModel,
-                languageCode = settings.languageCode,
+                selectedLanguages = settings.selectedLanguages,
                 activeStyleId = settings.activeStyleId,
                 appPackage = null,
                 appLabel = "Koe Sandbox",

@@ -17,6 +17,7 @@ import com.paisen.koe.domain.provider.GroqCatalog
 import com.paisen.koe.domain.provider.KoeFailure
 import com.paisen.koe.domain.provider.SttProvider
 import com.paisen.koe.domain.provider.SttResult
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -125,8 +126,8 @@ class FakeKoeRepository : KoeRepository {
         _settings.value = _settings.value.copy(cleanupModel = model)
     }
 
-    override suspend fun setLanguageCode(code: String) {
-        _settings.value = _settings.value.copy(languageCode = code)
+    override suspend fun setSelectedLanguages(codes: Set<String>) {
+        _settings.value = _settings.value.copy(selectedLanguages = codes.toImmutableSet())
     }
 
     override suspend fun setAudioFormat(format: AudioFormat) {
@@ -139,6 +140,10 @@ class FakeKoeRepository : KoeRepository {
 
     override suspend fun setBubbleVisibilityMode(mode: BubbleVisibilityMode) {
         _settings.value = _settings.value.copy(bubbleVisibilityMode = mode)
+    }
+
+    override suspend fun setBubbleShrinkWhenIdle(enabled: Boolean) {
+        _settings.value = _settings.value.copy(bubbleShrinkWhenIdle = enabled)
     }
 
     override suspend fun setBubbleEdgeSnap(enabled: Boolean) {
@@ -170,15 +175,17 @@ class FakeSttProvider(
     var shouldFail: Boolean = false,
 ) : SttProvider {
     var lastDictionaryTerms: List<String> = emptyList()
+    var lastSelectedLanguages: Set<String> = emptySet()
     override suspend fun transcribe(
         audioBytes: ByteArray,
         fileName: String,
         mimeType: String,
         model: String,
-        languageCode: String?,
+        selectedLanguages: Set<String>,
         dictionaryTerms: List<String>,
     ): Result<SttResult> {
         lastDictionaryTerms = dictionaryTerms
+        lastSelectedLanguages = selectedLanguages
         if (shouldFail) return Result.failure(KoeFailure.NetworkUnavailable)
         return Result.success(SttResult(nextText, 120L))
     }

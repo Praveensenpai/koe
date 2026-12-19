@@ -27,7 +27,7 @@ class DictationPipelineTest {
                 mimeType = "audio/wav",
                 sttModel = GroqCatalog.DEFAULT_STT_MODEL,
                 cleanupModel = GroqCatalog.DEFAULT_CLEANUP_MODEL,
-                languageCode = "auto",
+                selectedLanguages = setOf("auto"),
                 activeStyleId = "clean",
                 dictionary = listOf(DictEntry(1, "koy", "Koe", 1L)),
                 styles = GroqCatalog.builtInStyles,
@@ -55,7 +55,7 @@ class DictationPipelineTest {
                 mimeType = "audio/wav",
                 sttModel = GroqCatalog.DEFAULT_STT_MODEL,
                 cleanupModel = GroqCatalog.DEFAULT_CLEANUP_MODEL,
-                languageCode = "en",
+                selectedLanguages = setOf("en"),
                 activeStyleId = "clean",
                 appPackage = "com.google.android.gm",
                 appLabel = "Gmail",
@@ -69,5 +69,29 @@ class DictationPipelineTest {
         assertEquals("email", result.entry.styleId)
         assertEquals("Email(email): hey can you send the report", result.entry.finalText)
         assertEquals(listOf(ProcessingStage.TRANSCRIBING, ProcessingStage.CLEANING), stages)
+    }
+
+    @Test
+    fun invokesLlmWhenAutoAndKanglishMultiSelected() = runTest {
+        val stt = FakeSttProvider(nextText = "ನಾನು ಬರ್ತೀನಿ")
+        val llm = FakeCleanupProvider { "naanu barthini" }
+        val pipeline = DictationPipeline(stt, llm)
+
+        val result = pipeline.execute(
+            DictationContext(
+                audioBytes = byteArrayOf(1, 2),
+                fileName = "dictation.wav",
+                mimeType = "audio/wav",
+                sttModel = GroqCatalog.DEFAULT_STT_MODEL,
+                cleanupModel = GroqCatalog.DEFAULT_CLEANUP_MODEL,
+                selectedLanguages = setOf("auto", "kanglish"),
+                activeStyleId = "clean",
+                styles = GroqCatalog.builtInStyles,
+            ),
+        ).getOrThrow()
+
+        assertTrue(result.usedLlm)
+        assertEquals(setOf("auto", "kanglish"), stt.lastSelectedLanguages)
+        assertEquals("naanu barthini", result.entry.finalText)
     }
 }

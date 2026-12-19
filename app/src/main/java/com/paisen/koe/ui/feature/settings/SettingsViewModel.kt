@@ -9,6 +9,7 @@ import com.paisen.koe.domain.model.AudioFormat
 import com.paisen.koe.domain.model.BubbleVisibilityMode
 import com.paisen.koe.domain.model.UserSettings
 import com.paisen.koe.domain.provider.CleanupProvider
+import com.paisen.koe.domain.provider.GroqCatalog
 import com.paisen.koe.domain.provider.KoeFailure
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -110,8 +111,12 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setCleanupModel(model) }
     }
 
-    fun setLanguageCode(code: String) {
-        viewModelScope.launch { repository.setLanguageCode(code) }
+    fun toggleLanguage(code: String) {
+        viewModelScope.launch {
+            val current = repository.currentSettings().selectedLanguages
+            val updated = GroqCatalog.toggleLanguageSelection(current, code)
+            repository.setSelectedLanguages(updated)
+        }
     }
 
     fun setAudioFormat(format: AudioFormat) {
@@ -120,6 +125,10 @@ class SettingsViewModel(
 
     fun setBubbleVisibilityMode(mode: BubbleVisibilityMode) {
         viewModelScope.launch { repository.setBubbleVisibilityMode(mode) }
+    }
+
+    fun setBubbleShrinkWhenIdle(enabled: Boolean) {
+        viewModelScope.launch { repository.setBubbleShrinkWhenIdle(enabled) }
     }
 
     fun setBubbleEdgeSnap(enabled: Boolean) {
