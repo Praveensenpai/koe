@@ -9,7 +9,7 @@ Speak naturally in any Android app. Koe turns your voice into clean, ready-to-se
 <br />
 
 <a href="https://github.com/Praveensenpai/koe/releases/latest">
-  <img src="assets/download-apk.svg" alt="Download Android APK" />
+  <img src="assets/download-apk.svg" alt="Download" />
 </a>
 
 <br /><br />
@@ -43,7 +43,7 @@ Speak naturally in any Android app. Koe turns your voice into clean, ready-to-se
 
 ## <img src="https://api.iconify.design/lucide/download.svg?color=%23828FFF" width="18" height="18" align="absmiddle" /> Install
 
-1. **Download & Open**: Tap **Download Android APK** above (or visit [Releases](https://github.com/Praveensenpai/koe/releases/latest)) and install it on Android 8.0+.
+1. **Download & Open**: Tap **Download** above (or visit [Releases](https://github.com/Praveensenpai/koe/releases/latest)) and install it on Android 8.0+.
 2. **Finish Quick Setup**: Paste a free Groq API key during first launch so speech recognition stays 100% free with zero subscriptions.
 3. **Allow 3 Permissions**: Enable Microphone, Floating Bubble, and Auto Paste (on Android 13+, open App Info -> **Allow restricted settings** if prompted).
 
