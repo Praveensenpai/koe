@@ -1,48 +1,51 @@
 <div align="center">
 
-<img src="assets/koe-logo.svg" width="84" alt="Koe icon" />
+<img src="assets/koe-logo.svg" width="80" alt="Koe" />
 
 # Koe
 
-Free, Groq-powered voice dictation and inline text rewriting for Android. Speak naturally in any app and insert clean text right at your cursor.
+Speak naturally in any Android app. Koe turns your voice into clean, ready-to-send text right at your cursor.
 
-[![Download Android APK](https://img.shields.io/badge/Android-Download_APK-5E6AD2?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Praveensenpai/koe/releases/latest)
-[![Releases](https://img.shields.io/badge/Release-v0.1.0-141516?style=for-the-badge&logo=github&logoColor=F7F8F8)](https://github.com/Praveensenpai/koe/releases)
-[![Report Issue](https://img.shields.io/badge/Support-Report_Issue-141516?style=for-the-badge&logo=githubactions&logoColor=F7F8F8)](https://github.com/Praveensenpai/koe/issues)
+<br />
+
+<a href="https://github.com/Praveensenpai/koe/releases/latest">
+  <img src="assets/download-apk.svg" alt="Download Android APK" />
+</a>
+
+<br /><br />
+
+[![Latest Release](https://img.shields.io/github/v/release/Praveensenpai/koe?style=for-the-badge&label=Version&color=141516&labelColor=0F1011&logo=github&logoColor=F7F8F8)](https://github.com/Praveensenpai/koe/releases/latest)
+[![Android](https://img.shields.io/badge/Android-8.0+-141516?style=for-the-badge&logo=android&logoColor=27A644)](https://github.com/Praveensenpai/koe/releases/latest)
+[![Issues](https://img.shields.io/badge/Support-Report_Issue-141516?style=for-the-badge&logo=githubactions&logoColor=828FFF)](https://github.com/Praveensenpai/koe/issues)
 
 </div>
 
 ---
 
-## Features
+## <img src="https://api.iconify.design/lucide/sparkles.svg?color=%23828FFF" width="18" height="18" align="absmiddle" /> Why Koe
 
-| | Capability | What it does |
+| | Feature | What it does |
 | :---: | :--- | :--- |
-| <img src="https://api.iconify.design/lucide/mic.svg?color=%23828FFF" width="18" height="18" /> | **Floating Voice Bubble** | Tap for hands-free dictation or hold for push-to-talk over any app. |
-| <img src="https://api.iconify.design/lucide/sparkles.svg?color=%23828FFF" width="18" height="18" /> | **Instant Cleanup & Styles** | Removes filler words, fixes self-corrections, and matches Clean, Casual, Email, or Code styles. |
-| <img src="https://api.iconify.design/lucide/wand-2.svg?color=%23828FFF" width="18" height="18" /> | **Command Mode** | Highlight existing text before tapping the bubble to rewrite it in place by voice. |
-| <img src="https://api.iconify.design/lucide/book-open.svg?color=%23828FFF" width="18" height="18" /> | **Personal Library** | Add custom spellings, voice snippets, and per-app style rules with JSON backup. |
-| <img src="https://api.iconify.design/lucide/shield-check.svg?color=%2327A644" width="18" height="18" /> | **Bring Your Free Groq Key** | Uses your own Groq API key encrypted on device with zero subscription fees. |
+| <img src="https://api.iconify.design/lucide/mic.svg?color=%23828FFF" width="17" height="17" /> | **Floating Voice Bubble** | Tap once for hands-free dictation or hold to speak anywhere on your phone. |
+| <img src="https://api.iconify.design/lucide/wand-2.svg?color=%23828FFF" width="17" height="17" /> | **Clean Text Automatically** | Removes filler words, resolves mid-sentence changes, and formats lists. |
+| <img src="https://api.iconify.design/lucide/pen-line.svg?color=%23828FFF" width="17" height="17" /> | **Rewrite in Place** | Select existing text and speak an instruction to edit it directly. |
+| <img src="https://api.iconify.design/lucide/book-open.svg?color=%23828FFF" width="17" height="17" /> | **Personal Shortcuts** | Save custom spellings, voice snippets, and per-app writing styles. |
 
 ---
 
-## Showcase
+## <img src="https://api.iconify.design/lucide/smartphone.svg?color=%23828FFF" width="18" height="18" align="absmiddle" /> Showcase
 
-| Onboarding | Home & Sandbox | Cross-App Bubble |
-| :---: | :---: | :---: |
-| <img src="assets/screenshots/onboarding.png" width="220" alt="Groq key onboarding screen" /> | <img src="assets/screenshots/home.png" width="220" alt="Home dashboard and dictation sandbox" /> | <img src="assets/screenshots/bubble.png" width="220" alt="Floating recording pill over messaging app" /> |
-
-| Styles & Auto-Style | History & Re-Style |
-| :---: | :---: |
-| <img src="assets/screenshots/library.png" width="220" alt="Library styles and app-aware mapping" /> | <img src="assets/screenshots/history.png" width="220" alt="Dictation history and latency log" /> |
+| Home & Sandbox | Floating Bubble | Styles & Apps | History |
+| :---: | :---: | :---: | :---: |
+| <img src="assets/screenshots/home.png" width="185" alt="Home screen" /> | <img src="assets/screenshots/bubble.png" width="185" alt="Floating bubble over app" /> | <img src="assets/screenshots/library.png" width="185" alt="Styles and app mapping" /> | <img src="assets/screenshots/history.png" width="185" alt="History screen" /> |
 
 ---
 
-## Quick Start
+## <img src="https://api.iconify.design/lucide/download.svg?color=%23828FFF" width="18" height="18" align="absmiddle" /> Install
 
-1. **Install the APK**: Download the latest release from [GitHub Releases](https://github.com/Praveensenpai/koe/releases/latest) and open it on your Android phone (Android 8.0+).
-2. **Connect Groq**: Paste a free key from [console.groq.com/keys](https://console.groq.com/keys) on the first screen.
-3. **Allow 3 Permissions**: Grant Microphone, Floating Bubble overlay, and Auto Paste Accessibility (if sideloaded on Android 13+, open App Info and tap **Allow restricted settings** first).
+1. **Download & Open**: Tap **Download Android APK** above (or visit [Releases](https://github.com/Praveensenpai/koe/releases/latest)) and install it on Android 8.0+.
+2. **Finish Quick Setup**: Paste a free Groq API key during first launch so speech recognition stays 100% free with zero subscriptions.
+3. **Allow 3 Permissions**: Enable Microphone, Floating Bubble, and Auto Paste (on Android 13+, open App Info -> **Allow restricted settings** if prompted).
 
 <details>
 <summary>Build from source (developers)</summary>
