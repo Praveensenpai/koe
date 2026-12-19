@@ -9,7 +9,7 @@ Speak naturally in any Android app. Koe turns your voice into clean, ready-to-se
 <br />
 
 <a href="https://github.com/Praveensenpai/koe/releases/latest">
-  <img src="assets/download-apk.svg" alt="Download" />
+  <img src="assets/download.svg" alt="Download" />
 </a>
 
 <br /><br />
