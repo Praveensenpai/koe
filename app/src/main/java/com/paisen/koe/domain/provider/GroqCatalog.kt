@@ -38,22 +38,42 @@ object GroqCatalog {
 
     val languages: List<LanguageOption> = listOf(
         LanguageOption("auto", "Auto (100+ languages)", "Auto"),
-        LanguageOption("en", "English", "EN"),
-        LanguageOption("hinglish", "Hinglish (Hindi in Roman letters)", "Hinglish"),
-        LanguageOption("kanglish", "Kanglish (Kannada in Roman letters)", "Kanglish"),
-        LanguageOption("hi", "Hindi (Devanagari script)", "Hindi"),
-        LanguageOption("kn", "Kannada (Kannada script)", "Kannada"),
-        LanguageOption("ta", "Tamil", "Tamil"),
-        LanguageOption("te", "Telugu", "Telugu"),
-        LanguageOption("ml", "Malayalam", "Malayalam"),
-        LanguageOption("mr", "Marathi", "Marathi"),
-        LanguageOption("es", "Spanish", "ES"),
-        LanguageOption("fr", "French", "FR"),
-        LanguageOption("de", "German", "DE"),
-        LanguageOption("ja", "Japanese", "JA"),
-        LanguageOption("ko", "Korean", "KO"),
-        LanguageOption("zh", "Chinese", "ZH"),
-        LanguageOption("ar", "Arabic", "AR"),
+        LanguageOption("en", "English", "EN", "Clear English prose."),
+        LanguageOption(
+            "hinglish",
+            "Hinglish (Hindi in Roman letters)",
+            "Hinglish",
+            "Hinglish in Roman script, yaar, main abhi aa raha hoon.",
+        ),
+        LanguageOption(
+            "kanglish",
+            "Kanglish (Kannada in Roman letters)",
+            "Kanglish",
+            "Kanglish in Roman script, naanu eega office ge hogtiddini.",
+        ),
+        LanguageOption(
+            "hi",
+            "Hindi (Devanagari script)",
+            "Hindi",
+            "हिंदी देवनागरी लिपि में, मैं अभी आ रहा हूँ।",
+        ),
+        LanguageOption(
+            "kn",
+            "Kannada (Kannada script)",
+            "Kannada",
+            "ಕನ್ನಡ ಲಿಪಿಯಲ್ಲಿ, ನಾನು ಈಗ ಕಚೇರಿಗೆ ಹೋಗುತ್ತಿದ್ದೇನೆ.",
+        ),
+        LanguageOption("ta", "Tamil", "Tamil", "தமிழ் எழுத்தில், நான் இப்போது வருகிறேன்."),
+        LanguageOption("te", "Telugu", "Telugu", "తెలుగు లిపిలో, నేను ఇప్పుడు వస్తున్నాను."),
+        LanguageOption("ml", "Malayalam", "Malayalam", "മലയാളം ലിപിയിൽ, ഞാൻ ഇപ്പോൾ വരുന്നു."),
+        LanguageOption("mr", "Marathi", "Marathi", "मराठी देवनागरीत, मी आत्ता येत आहे."),
+        LanguageOption("es", "Spanish", "ES", "Español natural."),
+        LanguageOption("fr", "French", "FR", "Français naturel."),
+        LanguageOption("de", "German", "DE", "Natürliches Deutsch."),
+        LanguageOption("ja", "Japanese", "JA", "自然な日本語です。"),
+        LanguageOption("ko", "Korean", "KO", "자연스러운 한국어입니다."),
+        LanguageOption("zh", "Chinese", "ZH", "自然流畅的中文。"),
+        LanguageOption("ar", "Arabic", "AR", "العربية الفصحى."),
     )
 
     val quickLanguageCodes: List<String> = listOf(
@@ -108,6 +128,42 @@ object GroqCatalog {
     private fun orderedSelection(codes: Set<String>): List<String> {
         val knownOrder = languages.mapIndexed { index, option -> option.code to index }.toMap()
         return codes.sortedBy { knownOrder[it] ?: Int.MAX_VALUE }
+    }
+
+    /** Builds a compact Whisper prompt combining selected language cues and custom dictionary terms. */
+    fun buildWhisperPrompt(selectedLanguages: Set<String>, dictionaryTerms: List<String>): String? {
+        val ordered = orderedSelection(selectedLanguages)
+        val promptByCode = languages.associateBy({ it.code }, { it.promptHint })
+        val parts = buildList {
+            ordered.mapNotNull { promptByCode[it] }
+                .filter { it.isNotBlank() }
+                .forEach { add(it) }
+            if (dictionaryTerms.isNotEmpty()) {
+                add(dictionaryTerms.take(40).joinToString(", "))
+            }
+        }
+        return parts.takeIf { it.isNotEmpty() }?.joinToString(" ")
+    }
+
+    /** Builds Stage 3 LLM instructions enforcing the user's selected languages and scripts. */
+    fun buildLlmLanguageRules(selectedLanguages: Set<String>): String {
+        val specific = orderedSelection(selectedLanguages).filterNot { it == "auto" }
+        val rules = mutableListOf<String>()
+        if (specific.isNotEmpty()) {
+            val labels = specific.joinToString(", ") { languageFullLabel(it) }
+            rules.add("Preferred output languages and scripts: $labels. Keep words in their matching selected script and avoid switching to unrelated languages.")
+        }
+        if ("hinglish" in selectedLanguages) {
+            rules.add("Whenever Hindi words or Devanagari script appear, transliterate them into natural Hinglish using Roman/English letters (e.g., 'main abhi aa raha hoon'). Never output Devanagari characters.")
+        } else if ("hi" in selectedLanguages) {
+            rules.add("Write Hindi words strictly in standard Devanagari script (not Arabic/Urdu or Roman script unless English).")
+        }
+        if ("kanglish" in selectedLanguages) {
+            rules.add("Whenever Kannada words or Kannada Unicode script appear, transliterate them into natural Kanglish using Roman/English letters (e.g., 'naanu eega office ge barthini'). Never output Kannada Unicode characters.")
+        } else if ("kn" in selectedLanguages) {
+            rules.add("Write Kannada words strictly in standard Kannada script.")
+        }
+        return rules.joinToString(" ")
     }
 
     val builtInStyles: List<StylePreset> = listOf(
@@ -168,4 +224,5 @@ data class LanguageOption(
     val code: String,
     val label: String,
     val shortLabel: String,
+    val promptHint: String = "",
 )

@@ -143,6 +143,10 @@ object DeterministicCleaner {
         if (!selectedText.isNullOrBlank()) return true
         if ("hinglish" in selectedLanguages || "kanglish" in selectedLanguages) return true
         if (style.id == "raw") return false
+        val specificLanguages = selectedLanguages.filterNot { it == "auto" }
+        if (specificLanguages.size > 1 || ("auto" in selectedLanguages && specificLanguages.isNotEmpty())) {
+            return true
+        }
         if (style.id != "clean") return true
         if (selfCorrectionRegex.containsMatchIn(text)) return true
         if (listCueRegex.containsMatchIn(text)) return true

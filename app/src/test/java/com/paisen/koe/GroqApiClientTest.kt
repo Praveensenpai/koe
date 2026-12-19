@@ -79,6 +79,22 @@ class GroqApiClientTest {
         ).getOrThrow()
         val multiBody = server.takeRequest().body.readUtf8()
         assertFalse(multiBody.contains("name=\"language\""))
+        assertTrue(multiBody.contains("Kanglish in Roman script"))
+
+        server.enqueue(MockResponse().setResponseCode(200).setBody("नमस्ते\n"))
+        client.transcribe(
+            audioBytes = byteArrayOf(10, 20, 30),
+            fileName = "dictation.wav",
+            mimeType = "audio/wav",
+            model = GroqCatalog.DEFAULT_STT_MODEL,
+            selectedLanguages = setOf("hi", "kn"),
+            dictionaryTerms = emptyList(),
+        ).getOrThrow()
+        val hiKnBody = server.takeRequest().body.readUtf8()
+        assertFalse(hiKnBody.contains("name=\"language\""))
+        assertTrue(hiKnBody.contains("name=\"prompt\""))
+        assertTrue(hiKnBody.contains("हिंदी"))
+        assertTrue(hiKnBody.contains("ಕನ್ನಡ"))
     }
 
     @Test
@@ -116,6 +132,23 @@ class GroqApiClientTest {
         val reqBody = server.takeRequest().body.readUtf8()
         assertTrue(reqBody.contains("openai/gpt-oss-120b"))
         assertTrue(reqBody.contains("Kanglish"))
+
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """{"choices":[{"message":{"role":"assistant","content":"नमस्ते ನಮಸ್ಕಾರ"}}]}""",
+            ),
+        )
+        client.cleanup(
+            CleanupRequest(
+                text = "नमस्ते ನಮಸ್ಕಾರ",
+                style = style,
+                model = GroqCatalog.DEFAULT_CLEANUP_MODEL,
+                selectedLanguages = setOf("hi", "kn"),
+            ),
+        ).getOrThrow()
+        val hiKnReqBody = server.takeRequest().body.readUtf8()
+        assertTrue(hiKnReqBody.contains("Hindi (Devanagari script)"))
+        assertTrue(hiKnReqBody.contains("Kannada (Kannada script)"))
 
         server.enqueue(MockResponse().setResponseCode(500).setBody("""{"error":{"message":"boom"}}"""))
         val failure = client.cleanup(

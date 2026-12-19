@@ -7,6 +7,6 @@ import org.junit.Test
 class KoeSmokeTest {
     @Test
     fun appVersionNameIsInitialized() {
-        assertEquals("0.1.1-beta.1", BuildConfig.VERSION_NAME)
+        assertEquals("0.1.1-beta.2", BuildConfig.VERSION_NAME)
     }
 }

@@ -93,6 +93,15 @@ class DeterministicCleanerTest {
             selectedLanguages = setOf("hinglish"),
         )
         assertTrue(hinglishMode.shouldRunLlm)
+
+        val hindiKannadaMulti = DeterministicCleaner.process(
+            rawText = "ನಾನು ಬರ್ತೀನಿ",
+            dictionary = emptyList(),
+            snippets = emptyList(),
+            style = cleanStyle,
+            selectedLanguages = setOf("hi", "kn"),
+        )
+        assertTrue(hindiKannadaMulti.shouldRunLlm)
     }
 
     @Test

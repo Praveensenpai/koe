@@ -74,13 +74,8 @@ class GroqApiClient(
         if (whisperLang != null) {
             bodyBuilder.addFormDataPart("language", whisperLang)
         }
-        val promptParts = buildList {
-            if ("hinglish" in selectedLanguages) add("Hinglish in Roman script, yaar, main aa raha hoon.")
-            if ("kanglish" in selectedLanguages) add("Kanglish in Roman script, naanu office ge hogtiddini.")
-            if (dictionaryTerms.isNotEmpty()) add(dictionaryTerms.take(40).joinToString(", "))
-        }
-        if (promptParts.isNotEmpty()) {
-            bodyBuilder.addFormDataPart("prompt", promptParts.joinToString(" "))
+        GroqCatalog.buildWhisperPrompt(selectedLanguages, dictionaryTerms)?.let { prompt ->
+            bodyBuilder.addFormDataPart("prompt", prompt)
         }
 
         val request = Request.Builder()
@@ -174,19 +169,7 @@ class GroqApiClient(
         } else {
             ""
         }
-        val langs = request.selectedLanguages
-        val scriptRules = buildList {
-            if ("hinglish" in langs) {
-                add("Whenever Hindi words or Devanagari script appear, transliterate them into natural Hinglish using Roman/English letters (e.g., 'main abhi aa raha hoon'). Never output Devanagari characters.")
-            } else if ("hi" in langs) {
-                add("Output Hindi in standard Devanagari script.")
-            }
-            if ("kanglish" in langs) {
-                add("Whenever Kannada words or Kannada Unicode script appear, transliterate them into natural Kanglish using Roman/English letters (e.g., 'naanu eega office ge barthini'). Never output Kannada Unicode characters.")
-            } else if ("kn" in langs) {
-                add("Output Kannada in standard Kannada script.")
-            }
-        }.joinToString(" ")
+        val scriptRules = GroqCatalog.buildLlmLanguageRules(request.selectedLanguages)
         return if (!request.selectedText.isNullOrBlank()) {
             """
             You rewrite selected text according to a spoken voice instruction.
