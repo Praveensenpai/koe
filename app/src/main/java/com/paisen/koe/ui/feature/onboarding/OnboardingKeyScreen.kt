@@ -165,7 +165,7 @@ private fun KeyHeaderSection(modifier: Modifier = Modifier) {
         KoeLogoMark(size = 36.dp)
         Spacer(modifier = Modifier.height(Dimens.xs))
         Text(
-            text = "Step 1 of 2 · Groq Key",
+            text = "Step 1 of 4 · Groq Key",
             style = MaterialTheme.typography.labelMedium,
             color = LinearColors.PrimaryHover,
         )

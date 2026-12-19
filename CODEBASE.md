@@ -13,8 +13,8 @@
 
 ## 3. Module & Interface Skeleton
 - `KoeApplication`, `MainActivity`, `di/AppContainer`: Singleton graph (`database`, `settingsStore`, `keyVault`, `repository`, `groqClient`, `dictationPipeline`, `audioCaptureManager`).
-- `domain/model/KoeModels.kt`: `DictationEntry`, `DictEntry`, `Snippet`, `StylePreset`, `AppStyleMapping`, `AudioFormat`, `BubbleVisibilityMode` (default `ALWAYS_DOCKED`), `ProcessingStage`, `BubbleState` (incl. `DockedIdle.isShrunk`, `activeLanguageLabel`), `HomeStats`, `UserSettings` (`selectedLanguages: ImmutableSet<String>`), `LibraryBackupPayload`.
-- `domain/provider/Providers.kt` & `GroqCatalog.kt`: `SttProvider`, `CleanupProvider`, `KoeFailure`, `GroqCatalog` (`whisper-large-v3` STT, `openai/gpt-oss-120b`/`20b` cleanup, multi-select languages incl. `hinglish`/`kanglish`/`hi`/`kn`, `toggleLanguageSelection()`, `buildWhisperPrompt()`, `buildLlmLanguageRules()`, 5 built-in presets, suggested app mappings).
+- `domain/model/KoeModels.kt`: `DictationEntry`, `DictEntry`, `Snippet`, `StylePreset`, `AppStyleMapping`, `AudioFormat`, `BubbleVisibilityMode` (default `ONLY_WHEN_TYPING`), `ProcessingStage`, `BubbleState` (incl. `DockedIdle.isShrunk`, `activeLanguageLabel`), `HomeStats`, `UserSettings` (`selectedLanguages: ImmutableSet<String>`), `LibraryBackupPayload`.
+- `domain/provider/Providers.kt` & `GroqCatalog.kt`: `SttProvider`, `CleanupProvider`, `KoeFailure`, `GroqCatalog` (`whisper-large-v3` STT, `openai/gpt-oss-120b` cleanup only, `LanguageFamily` multi-select with Roman/native pairs across Hindi/Kannada/Tamil/Telugu/Malayalam/Marathi/Japanese/Korean/Chinese/Arabic, `toggleLanguageFamily()`, `selectFamilyScript()`, `whisperLanguageCode()`, `hasRomanizedLanguage()`, `buildWhisperPrompt()`, `buildLlmLanguageRules()`, 5 built-in presets, suggested app mappings).
 - `domain/pipeline/DeterministicCleaner.kt`: `process()`, `finalizeMarkers()`, `countWords()`, fast-path gate (`raw` / `clean` without backtracking, list cues, selection, or Romanized `hinglish`/`kanglish` modes).
 - `domain/pipeline/DictationPipeline.kt`: `execute(context, onStageChanged)` & `restyle(..., selectedLanguages)`, app-aware style resolution.
 - `audio/`: `AudioCaptureManager` (`VOICE_RECOGNITION` 16 kHz mono, 350 ms guard, live RMS), `RmsCalculator`, `WavEncoder`, `M4aEncoder` (`MediaCodec` + `MediaMuxer`).
@@ -22,7 +22,7 @@
 - `data/local/`: `KoeDatabase` (Room v1: `dictations`, `dictionary`, `snippets`, `styles`, `app_style_mappings`), `KoeDaos`, `SettingsStore` (`DataStore` w/ legacy `language_code`/model migration + `bubbleShrinkWhenIdle` + `EncryptedKeyVault`).
 - `data/repository/KoeRepository.kt`: `KoeRepository` interface + `DefaultKoeRepository` (Room + DataStore `setSelectedLanguages()` + JSON export/import).
 - `service/`: `KoeForegroundService` (`microphone` FGS + 5s idle shrink), `KoeNotificationFactory`, `KoeHaptics.kt` (`triggerBubbleHaptic`, `buildQuickMenuState`, `cycleBubbleStyle`, `cycleBubbleLanguage`), `FloatingBubbleController` (`WindowManager` overlay + bounds clamp + rotation reposition), `FloatingBubbleUi` + `FloatingBubbleGestures` (phase-keyed `AnimatedContent`, 32dp shrunk / 48dp awake orb, tap hands-free, hold PTT, drag/snap, swipe-inward quick-bar), `OverlayLifecycleOwner`, `KoeAccessibilityService` + `AccessibilityNodeBridge`, `PermissionChecks`.
-- `ui/`: `designsystem/` (`Dimens`, `LinearTheme`, `KoeComponents`), `navigation/` (`KoeRoutes`, `KoeNavHost`), `feature/{splash,onboarding,home,library,history,settings}/` (incl. `MultiLanguagePickerDialog`).
+- `ui/`: `designsystem/` (`Dimens`, `LinearTheme`, `KoeComponents`), `navigation/` (`KoeRoutes`, `KoeNavHost`), `feature/{splash,onboarding/{Key,Permissions,AutoPaste,Language},home,library,history,settings}/` (incl. family-grouped `MultiLanguagePickerDialog`).
 
 ## 4. Verification Commands
 ```bash

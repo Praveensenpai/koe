@@ -64,13 +64,7 @@ class GroqApiClient(
             .addFormDataPart("model", model)
             .addFormDataPart("response_format", "text")
 
-        val singleCode = selectedLanguages.singleOrNull()
-        val whisperLang = when (singleCode) {
-            null, "", "auto" -> null
-            "hinglish" -> "hi"
-            "kanglish" -> "kn"
-            else -> singleCode
-        }
+        val whisperLang = GroqCatalog.whisperLanguageCode(selectedLanguages.singleOrNull())
         if (whisperLang != null) {
             bodyBuilder.addFormDataPart("language", whisperLang)
         }

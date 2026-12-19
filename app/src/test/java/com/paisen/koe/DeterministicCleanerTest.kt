@@ -1,7 +1,9 @@
 package com.paisen.koe
 
+import com.paisen.koe.domain.model.BubbleVisibilityMode
 import com.paisen.koe.domain.model.DictEntry
 import com.paisen.koe.domain.model.Snippet
+import com.paisen.koe.domain.model.UserSettings
 import com.paisen.koe.domain.pipeline.DeterministicCleaner
 import com.paisen.koe.domain.provider.GroqCatalog
 import org.junit.Assert.assertEquals
@@ -117,5 +119,30 @@ class DeterministicCleanerTest {
 
         val singleGuard = GroqCatalog.toggleLanguageSelection(setOf("auto"), "auto")
         assertEquals(setOf("auto"), singleGuard)
+
+        val tamilFamily = GroqCatalog.languageFamilies.first { it.id == "ta" }
+        val withTamil = GroqCatalog.toggleLanguageFamily(setOf("en"), tamilFamily)
+        assertEquals(setOf("en", "tanglish"), withTamil)
+
+        val nativeTamil = GroqCatalog.selectFamilyScript(withTamil, tamilFamily, useRoman = false)
+        assertEquals(setOf("en", "ta"), nativeTamil)
+
+        val tanglishMode = DeterministicCleaner.process(
+            rawText = "நான் இப்போ வரேன்",
+            dictionary = emptyList(),
+            snippets = emptyList(),
+            style = cleanStyle,
+            selectedLanguages = setOf("tanglish"),
+        )
+        assertTrue(tanglishMode.shouldRunLlm)
+        assertEquals("ta", GroqCatalog.whisperLanguageCode("tanglish"))
+        assertEquals("ja", GroqCatalog.whisperLanguageCode("ja_roman"))
+    }
+
+    @Test
+    fun catalogOnlyContainsGptOss120bAndDefaultsToOnlyWhenTyping() {
+        assertEquals(listOf("openai/gpt-oss-120b"), GroqCatalog.cleanupModels.map { it.id })
+        assertFalse("openai/gpt-oss-20b" in GroqCatalog.validCleanupModelIds)
+        assertEquals(BubbleVisibilityMode.ONLY_WHEN_TYPING, UserSettings().bubbleVisibilityMode)
     }
 }

@@ -39,7 +39,9 @@ import com.paisen.koe.ui.feature.home.HomeRoute
 import com.paisen.koe.ui.feature.home.HomeViewModel
 import com.paisen.koe.ui.feature.library.LibraryRoute
 import com.paisen.koe.ui.feature.library.LibraryViewModel
+import com.paisen.koe.ui.feature.onboarding.OnboardingAutoPasteRoute
 import com.paisen.koe.ui.feature.onboarding.OnboardingKeyRoute
+import com.paisen.koe.ui.feature.onboarding.OnboardingLanguageRoute
 import com.paisen.koe.ui.feature.onboarding.OnboardingPermissionsRoute
 import com.paisen.koe.ui.feature.onboarding.OnboardingViewModel
 import com.paisen.koe.ui.feature.settings.SettingsRoute
@@ -104,10 +106,30 @@ fun KoeNavHost(
         composable<OnboardingPermissionsRoute> {
             OnboardingPermissionsRoute(
                 viewModel = viewModels.onboarding,
+                onContinueToAutoPaste = {
+                    navController.navigate(OnboardingAutoPasteRoute)
+                },
+            )
+        }
+
+        composable<OnboardingAutoPasteRoute> {
+            OnboardingAutoPasteRoute(
+                viewModel = viewModels.onboarding,
+                onContinueToLanguages = {
+                    navController.navigate(OnboardingLanguageRoute)
+                },
+            )
+        }
+
+        composable<OnboardingLanguageRoute> {
+            OnboardingLanguageRoute(
+                viewModel = viewModels.onboarding,
                 onCompleted = {
                     navController.navigate(MainTabsRoute) {
                         popUpTo<OnboardingKeyRoute> { inclusive = true }
                         popUpTo<OnboardingPermissionsRoute> { inclusive = true }
+                        popUpTo<OnboardingAutoPasteRoute> { inclusive = true }
+                        popUpTo<OnboardingLanguageRoute> { inclusive = true }
                     }
                 },
             )

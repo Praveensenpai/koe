@@ -1,14 +1,17 @@
 package com.paisen.koe.ui.feature.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.AlertDialog
@@ -19,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.paisen.koe.domain.provider.GroqCatalog
+import com.paisen.koe.domain.provider.LanguageFamily
 import com.paisen.koe.ui.designsystem.Dimens
 import com.paisen.koe.ui.designsystem.LinearColors
 import com.paisen.koe.ui.designsystem.LinearMonoStyle
@@ -220,7 +225,7 @@ fun OptionPickerDialog(
     )
 }
 
-/** Multi-select language and script picker dialog enforcing paired Roman/Native exclusions. */
+/** Multi-select language and script picker dialog matching the onboarding language families. */
 @Composable
 fun MultiLanguagePickerDialog(
     selectedLanguages: ImmutableSet<String>,
@@ -235,12 +240,15 @@ fun MultiLanguagePickerDialog(
         titleContentColor = LinearColors.Ink,
         title = { Text("Languages & Scripts", style = MaterialTheme.typography.titleLarge) },
         text = {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(Dimens.xxs)) {
-                items(items = GroqCatalog.languages, key = { it.code }) { lang ->
-                    LanguageCheckboxRow(
-                        label = lang.label,
-                        checked = lang.code in selectedLanguages,
-                        onToggle = { onToggleLanguage(lang.code) },
+            LazyColumn(
+                modifier = Modifier.heightIn(max = 380.dp),
+                verticalArrangement = Arrangement.spacedBy(Dimens.xs),
+            ) {
+                items(items = GroqCatalog.languageFamilies, key = { it.id }) { family ->
+                    LanguageFamilyDialogItem(
+                        family = family,
+                        selectedLanguages = selectedLanguages,
+                        onToggleLanguage = onToggleLanguage,
                     )
                 }
             }
@@ -254,32 +262,94 @@ fun MultiLanguagePickerDialog(
 }
 
 @Composable
-private fun LanguageCheckboxRow(
-    label: String,
-    checked: Boolean,
-    onToggle: () -> Unit,
+private fun LanguageFamilyDialogItem(
+    family: LanguageFamily,
+    selectedLanguages: ImmutableSet<String>,
+    onToggleLanguage: (String) -> Unit,
 ) {
+    val activeCode = family.activeCode(selectedLanguages)
+    val checked = activeCode != null
+    val toggleCode = activeCode ?: family.romanCode ?: family.nativeCode
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onToggleLanguage(toggleCode) }
+                .padding(vertical = Dimens.xxs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.xs),
+        ) {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = null,
+                colors = CheckboxDefaults.colors(
+                    checkedColor = LinearColors.Primary,
+                    uncheckedColor = LinearColors.HairlineStrong,
+                    checkmarkColor = LinearColors.OnPrimary,
+                ),
+            )
+            Text(
+                text = family.title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = LinearColors.Ink,
+            )
+        }
+        if (checked && family.hasScriptChoice) {
+            DialogScriptToggleRow(
+                family = family,
+                useRoman = family.isRomanSelected(selectedLanguages),
+                onToggleLanguage = onToggleLanguage,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DialogScriptToggleRow(
+    family: LanguageFamily,
+    useRoman: Boolean,
+    onToggleLanguage: (String) -> Unit,
+) {
+    val romanCode = family.romanCode ?: return
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onToggle)
-            .padding(vertical = Dimens.xxs),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(start = 36.dp, bottom = Dimens.xxs),
         horizontalArrangement = Arrangement.spacedBy(Dimens.xs),
     ) {
-        Checkbox(
-            checked = checked,
-            onCheckedChange = null,
-            colors = CheckboxDefaults.colors(
-                checkedColor = LinearColors.Primary,
-                uncheckedColor = LinearColors.HairlineStrong,
-                checkmarkColor = LinearColors.OnPrimary,
-            ),
+        ScriptPill(
+            label = family.romanLabel ?: "Roman",
+            selected = useRoman,
+            onClick = { if (!useRoman) onToggleLanguage(romanCode) },
         )
+        ScriptPill(
+            label = family.nativeScriptLabel ?: family.title,
+            selected = !useRoman,
+            onClick = { if (useRoman) onToggleLanguage(family.nativeCode) },
+        )
+    }
+}
+
+@Composable
+private fun ScriptPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(Dimens.radiusMd),
+        color = if (selected) LinearColors.Surface3 else LinearColors.Canvas,
+        border = BorderStroke(
+            Dimens.hairline,
+            if (selected) LinearColors.PrimaryHover else LinearColors.HairlineStrong,
+        ),
+    ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = LinearColors.Ink,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) LinearColors.Ink else LinearColors.InkSubtle,
+            modifier = Modifier.padding(horizontal = Dimens.sm, vertical = Dimens.xxs),
         )
     }
 }

@@ -3,6 +3,7 @@ package com.paisen.koe.domain.pipeline
 import com.paisen.koe.domain.model.DictEntry
 import com.paisen.koe.domain.model.Snippet
 import com.paisen.koe.domain.model.StylePreset
+import com.paisen.koe.domain.provider.GroqCatalog
 
 /** Result of Stage 2 deterministic preprocessing prior to optional LLM cleanup. */
 data class DeterministicPassResult(
@@ -141,7 +142,7 @@ object DeterministicCleaner {
         selectedLanguages: Set<String>,
     ): Boolean {
         if (!selectedText.isNullOrBlank()) return true
-        if ("hinglish" in selectedLanguages || "kanglish" in selectedLanguages) return true
+        if (GroqCatalog.hasRomanizedLanguage(selectedLanguages)) return true
         if (style.id == "raw") return false
         val specificLanguages = selectedLanguages.filterNot { it == "auto" }
         if (specificLanguages.size > 1 || ("auto" in selectedLanguages && specificLanguages.isNotEmpty())) {

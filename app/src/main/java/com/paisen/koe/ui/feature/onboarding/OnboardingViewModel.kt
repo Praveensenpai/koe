@@ -8,6 +8,7 @@ import com.paisen.koe.data.repository.KoeRepository
 import com.paisen.koe.domain.provider.CleanupProvider
 import com.paisen.koe.domain.provider.GroqCatalog
 import com.paisen.koe.domain.provider.KoeFailure
+import com.paisen.koe.domain.provider.LanguageFamily
 import com.paisen.koe.service.PermissionStatus
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
@@ -19,7 +20,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Immutable UI state for Onboarding Page 1 (Groq API key setup). */
+/** Immutable UI state for Onboarding Step 1 (Groq API key setup). */
 @Immutable
 data class OnboardingKeyUiState(
     val apiKeyInput: String = "",
@@ -28,7 +29,7 @@ data class OnboardingKeyUiState(
     val errorMessage: String? = null,
 )
 
-/** Immutable UI state for Onboarding Page 2 (3-tap permissions). */
+/** Immutable UI state for Onboarding Steps 2–4 (Permissions, Auto Paste, Languages). */
 @Immutable
 data class OnboardingPermissionsUiState(
     val permissions: PermissionStatus = PermissionStatus(
@@ -39,6 +40,12 @@ data class OnboardingPermissionsUiState(
     ),
     val selectedLanguages: ImmutableSet<String> = persistentSetOf("auto"),
 ) {
+    val canProceedFromPermissions: Boolean
+        get() = permissions.microphoneGranted
+
+    val canProceedFromAutoPaste: Boolean
+        get() = permissions.accessibilityEnabled
+
     val canStart: Boolean
         get() = permissions.microphoneGranted && permissions.accessibilityEnabled
 }
@@ -46,10 +53,12 @@ data class OnboardingPermissionsUiState(
 /** One-shot navigation events from onboarding flows. */
 sealed interface OnboardingEffect {
     data object ProceedToPermissions : OnboardingEffect
+    data object ProceedToAutoPaste : OnboardingEffect
+    data object ProceedToLanguages : OnboardingEffect
     data object ProceedToHome : OnboardingEffect
 }
 
-/** Coordinates live Groq key verification and permission onboarding state. */
+/** Coordinates live Groq key verification, permissions, Auto Paste, and language onboarding. */
 class OnboardingViewModel(
     private val repository: KoeRepository,
     private val cleanupProvider: CleanupProvider,
@@ -117,6 +126,37 @@ class OnboardingViewModel(
         )
         _permState.update { it.copy(selectedLanguages = updated) }
         viewModelScope.launch { repository.setSelectedLanguages(updated) }
+    }
+
+    fun onToggleLanguageFamily(family: LanguageFamily) {
+        val updated = GroqCatalog.toggleLanguageFamily(
+            current = _permState.value.selectedLanguages,
+            family = family,
+        )
+        _permState.update { it.copy(selectedLanguages = updated) }
+        viewModelScope.launch { repository.setSelectedLanguages(updated) }
+    }
+
+    fun onSelectFamilyScript(family: LanguageFamily, useRoman: Boolean) {
+        val updated = GroqCatalog.selectFamilyScript(
+            current = _permState.value.selectedLanguages,
+            family = family,
+            useRoman = useRoman,
+        )
+        _permState.update { it.copy(selectedLanguages = updated) }
+        viewModelScope.launch { repository.setSelectedLanguages(updated) }
+    }
+
+    fun onContinueFromPermissions() {
+        viewModelScope.launch {
+            _effects.send(OnboardingEffect.ProceedToAutoPaste)
+        }
+    }
+
+    fun onContinueFromAutoPaste() {
+        viewModelScope.launch {
+            _effects.send(OnboardingEffect.ProceedToLanguages)
+        }
     }
 
     fun onFinishOnboarding() {

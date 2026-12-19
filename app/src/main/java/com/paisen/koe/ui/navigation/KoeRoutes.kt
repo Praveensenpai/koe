@@ -13,6 +13,12 @@ data object OnboardingKeyRoute
 data object OnboardingPermissionsRoute
 
 @Serializable
+data object OnboardingAutoPasteRoute
+
+@Serializable
+data object OnboardingLanguageRoute
+
+@Serializable
 data object MainTabsRoute
 
 /** Bottom navigation tabs inside MainTabsRoute. */

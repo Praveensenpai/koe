@@ -134,7 +134,7 @@ data class UserSettings(
     val selectedLanguages: ImmutableSet<String> = persistentSetOf("auto"),
     val audioFormat: AudioFormat = AudioFormat.WAV,
     val bubbleEnabled: Boolean = false,
-    val bubbleVisibilityMode: BubbleVisibilityMode = BubbleVisibilityMode.ALWAYS_DOCKED,
+    val bubbleVisibilityMode: BubbleVisibilityMode = BubbleVisibilityMode.ONLY_WHEN_TYPING,
     val bubbleShrinkWhenIdle: Boolean = true,
     val bubbleEdgeSnap: Boolean = true,
     val hapticsEnabled: Boolean = true,

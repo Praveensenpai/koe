@@ -94,7 +94,7 @@ class SettingsStore(private val context: Context) {
             bubbleEnabled = prefs[KEY_BUBBLE_ENABLED] ?: false,
             bubbleVisibilityMode = parseEnum(
                 prefs[KEY_BUBBLE_MODE],
-                BubbleVisibilityMode.ALWAYS_DOCKED,
+                BubbleVisibilityMode.ONLY_WHEN_TYPING,
             ),
             bubbleShrinkWhenIdle = prefs[KEY_SHRINK_IDLE] ?: true,
             bubbleEdgeSnap = prefs[KEY_BUBBLE_EDGE_SNAP] ?: true,
